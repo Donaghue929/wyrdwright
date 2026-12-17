@@ -43,6 +43,10 @@ npm run tauri build    # make the installer
 
 Built with Tauri 2, React, TypeScript and SQLite.
 
+## AI disclosure
+
+I (Donaghue) design, test and release Wyrdwright on my own, and I'm not a programmer. The code is written with AI help (Claude Code, by Anthropic). Every feature is planned, tried out and approved by me before it goes in, but I don't review the code line by line. The app icon was also made with AI help. See [AI_POLICY.md](AI_POLICY.md) for more, including what to do if you use AI in a contribution.
+
 ## Licence
 
 Copyright © 2026 Donaghue. Released under the [GNU General Public License v3.0](LICENSE): you may use, change and share it, but shared versions must stay open under the same licence.
