@@ -4,6 +4,8 @@
 
 A free, open-source workshop for writers and worldbuilders, for Windows.
 
+Wyrdwright is designed and tested by me, but the code is written with AI help (Claude Code). See AI_POLICY.md for details.
+
 > **Alpha:** this is an early version. Expect bugs, and keep automatic backups switched on.
 
 ## What it does
