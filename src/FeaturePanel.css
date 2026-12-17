@@ -1,0 +1,80 @@
+/* The Feature Panel, on the left edge. Tucked away, only its tab shows. */
+.feature-panel {
+  --tab: 32px;
+  /* The same width everywhere: open, it and its tab reach --panel-reach (in
+     App.css), just short of the Desk page and level with the edge of the
+     article list. */
+  --width: calc(var(--panel-reach) - var(--tab));
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 20;
+  width: var(--width);
+  transform: translateX(-100%);
+  transition: transform 0.2s ease-out;
+}
+.feature-panel.open { transform: none; }
+.feature-list {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow-y: auto;
+  /* Reaches under the tab too, so the open panel covers the whole left
+     column, not just above and below the tab. */
+  width: calc(100% + var(--tab));
+  padding: 12px calc(12px + var(--tab)) 12px 12px;
+  /* The panel's edge line runs down the tab's left side (the strip under the
+     tab is plain background), so the tab stays joined to the panel. */
+  background: linear-gradient(#8884, #8884) right var(--tab) top 0 / 1px 100% no-repeat, var(--bg);
+}
+.feature-panel:not(.open) .feature-list { visibility: hidden; transition: visibility 0s 0.2s; }
+.feature-project {
+  padding: 0 8px 10px;
+  margin-bottom: 8px;
+  border-bottom: 1px solid #8884;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+/* Project and backups: smaller, at the top, to keep the eye on the module
+   buttons below. */
+.feature-top { display: flex; flex-direction: column; }
+/* The modules: real buttons, like New article. A space above each group. */
+.feature-panel .feature-btn { flex-shrink: 0; margin-bottom: 6px; }
+.feature-panel .feature-btn.gap { margin-top: 18px; }
+.feature-panel .feature-btn.selected {
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+  border: 1px solid var(--accent);
+  border-radius: 4px;
+}
+/* Mode, accent and Trash: at the bottom. */
+.feature-footer { margin-top: auto; padding-top: 16px; display: flex; flex-direction: column; }
+.feature-footer .feature-btn { margin: 10px 0 0; }
+.feature-panel .feature-small { padding: 3px 6px; margin-bottom: 6px; font-size: 13px; }
+/* Light, Dark or Windows. */
+.feature-mode { display: flex; align-items: center; gap: 6px; margin-top: 6px; font-size: 13px; }
+.feature-mode select { flex: 1; min-width: 0; margin-bottom: 0; font: inherit; }
+/* Accent colour: six round swatches; the chosen one is ringed. */
+.feature-accent { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 6px; margin-top: 8px; font-size: 13px; }
+.feature-accent span { display: flex; gap: 4px; }
+.feature-accent button { width: 14px; height: 14px; padding: 0; border: none; border-radius: 50%; }
+.feature-accent button.on { outline: 2px solid var(--text); outline-offset: 2px; }
+.feature-note { margin: 4px 0 0; font-size: 12px; opacity: 0.8; overflow-wrap: anywhere; }
+/* The tab rides on the panel's right edge, so it shows when tucked away. */
+.feature-tab {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  left: 100%;
+  width: var(--tab);
+  padding: 16px 0;
+  writing-mode: vertical-rl;
+  font-size: 14px;
+  background: var(--bg);
+  color: inherit;
+  border: 1px solid #8886;
+  border-left: 0;
+  border-radius: 0 6px 6px 0;
+  opacity: 0.45;
+}
+.feature-tab:hover, .feature-tab:focus-visible, .feature-panel.open .feature-tab { opacity: 1; }

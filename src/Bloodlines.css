@@ -1,0 +1,298 @@
+/* Bloodlines: the list on the left, the chosen one filling the rest (as Timelines). */
+.bloodlines {
+  flex: 1;
+  min-height: 360px;
+  display: grid;
+  grid-template-columns: calc(var(--panel-reach) - 32px - var(--tab-room)) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  gap: 24px 30px;
+}
+.bl-list { display: flex; flex-direction: column; gap: 2px; min-height: 0; }
+.bl-list .new { margin: 8px 0 0; flex-shrink: 0; }
+/* The list scrolls between Rename and Delete, which sits at the bottom. */
+.bl-names { display: flex; flex-direction: column; gap: 2px; margin-top: 10px; min-height: 0; overflow-y: auto; }
+.bl-names .item { flex-shrink: 0; }
+.bl-list .bl-delete { margin-top: auto; flex-shrink: 0; }
+.bl-list .trash-link { position: static; }
+.bl-list .list-actions.bl-delete { padding-top: 12px; }
+.bl-list .list-actions.bl-delete .new { margin: 0; }
+.bl-going { margin: 0 0 8px; padding-left: 20px; max-height: 40vh; overflow-y: auto; }
+/* Beside the search bar, to its left. */
+/* Top right, beside the search bar: Shuffle and Snap to grid. */
+.bl-tools { position: absolute; top: 10px; right: 256px; z-index: 6; display: flex; align-items: center; gap: 14px; }
+.bl-grid-tick { font-size: 0.9em; }
+.bl-shuffle { position: relative; }
+.bl-shuffle > button { font-size: 0.9em; padding: 3px 10px; }
+.bl-shuffle > button.on { background: color-mix(in srgb, var(--accent) 13%, transparent); }
+.bl-shuffle-menu {
+  position: absolute; right: 0; top: calc(100% + 4px); z-index: 7; display: flex; flex-direction: column; gap: 8px;
+  padding: 10px 12px; min-width: 190px; font-size: 13px; white-space: nowrap;
+  background: var(--bg); color: var(--text); border: 1px solid #8888; border-radius: 6px; box-shadow: 0 4px 14px #0003;
+}
+.bl-shuffle-menu input[type="number"] { width: 56px; margin-left: 4px; padding: 2px 4px; border: 1px solid #8888; border-radius: 4px; }
+.bl-shuffle-go { align-self: flex-end; }
+.bl-shuffle-level { margin-left: 22px; }
+.bl-shuffle-level select { margin-left: 4px; }
+/* Generation rows, shown faintly while dragging with the grid on. */
+.bl-gen-row { position: absolute; background: color-mix(in srgb, var(--accent) 7%, transparent); border-top: 1px dashed color-mix(in srgb, var(--accent) 25%, transparent); border-bottom: 1px dashed color-mix(in srgb, var(--accent) 25%, transparent); pointer-events: none; box-sizing: border-box; }
+.bl-name { padding: 5px 7px; border: 1px solid #8888; border-radius: 4px; }
+.bl-view { position: relative; display: flex; flex-direction: column; min-height: 0; }
+.bl-canvas {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  border: 1px solid #8886;
+  border-radius: 6px;
+  user-select: none;
+  font-size: 12px;
+  outline: none;
+  touch-action: none;
+}
+/* Everything on the canvas, moved and zoomed as one. */
+.bl-world { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-origin: 0 0; }
+.bl-empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; margin: 0; opacity: 0.6; pointer-events: none; }
+/* A Card: the article's picture filling it, the text at the bottom. */
+.bl-card {
+  position: absolute;
+  box-sizing: border-box;
+  border: 1px solid #888a;
+  border-top: 2px solid var(--tint, var(--accent));
+  border-radius: 0 0 6px 6px;
+  background: var(--card);
+  cursor: grab;
+  overflow: hidden;
+  transition: transform 0.12s;
+}
+.bl-card:hover { box-shadow: 0 2px 8px #0003; }
+/* The picture fits the whole Card, never cropped. */
+.bl-pic { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+.bl-pic img { max-width: 100%; max-height: 100%; object-fit: contain; pointer-events: none; }
+/* The text sits at the bottom, on the page colour (light or dark, as Windows is). */
+.bl-text {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  max-height: 100%;
+  overflow: hidden;
+  padding: 3px 8px 5px;
+  background: color-mix(in srgb, var(--card) 85%, transparent);
+}
+.bl-card strong { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: normal; word-break: normal; }
+.bl-card small { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; opacity: 0.7; }
+/* One line of summary, all of it once the Card is selected. */
+.bl-card p { margin: 3px 0 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.bl-card.selected p { white-space: pre-wrap; overflow-wrap: anywhere; }
+/* Selected: ringed, and shown larger on top of the others. */
+.bl-card.selected { background: linear-gradient(var(--wash, transparent), var(--wash, transparent)), var(--card); outline: 2px solid var(--tint, var(--accent)); outline-offset: 1px; transform: scale(1.6); z-index: 2; box-shadow: 0 4px 14px #0004; }
+.bl-card.dragged { cursor: grabbing; box-shadow: 0 4px 14px #0004; opacity: 0.9; z-index: 2; }
+/* An open Card: its details, edited in place. */
+.bl-open {
+  z-index: 3;
+  box-sizing: border-box;
+  overflow-y: auto;
+  padding: 8px 10px;
+  border: 1px solid #888a;
+  border-top: 2px solid var(--accent);
+  border-radius: 0 0 6px 6px;
+  background: var(--bg);
+  box-shadow: 0 4px 14px #0004;
+  font-size: 13px;
+}
+dialog.bl-new { width: 480px; max-width: calc(100vw - 32px); }
+.bl-title { box-sizing: border-box; width: 100%; margin-bottom: 10px; padding: 4px 8px; border: 1px solid #8886; border-radius: 4px; }
+.bl-dates { display: grid; grid-template-columns: 50px minmax(0, 1fr); align-items: baseline; gap: 8px; }
+.bl-hint { margin: 6px 0 0; opacity: 0.7; }
+.bl-summary { display: block; margin-top: 10px; }
+.bl-summary span { display: block; margin-bottom: 4px; }
+.bl-summary small { opacity: 0.7; }
+.bl-summary textarea { box-sizing: border-box; width: 100%; resize: vertical; font: inherit; }
+.bl-open .choices { margin-top: 8px; }
+/* Linking a Card to an article. */
+.bl-row { display: flex; align-items: center; gap: 6px; margin-bottom: 10px; }
+.bl-row .bl-title { margin-bottom: 0; }
+.bl-dates.backs { grid-template-columns: 50px minmax(0, 1fr) auto; }
+.bl-back:empty { display: none; }
+.bl-dates.backs .bl-back:empty { display: block; }
+.bl-revert { flex-shrink: 0; padding: 0 6px; font-size: 11px; }
+.bl-link { margin: 0 0 10px; }
+.bl-linker { margin-bottom: 10px; }
+.bl-linker input { box-sizing: border-box; width: 100%; padding: 4px 8px; border: 1px solid #8886; border-radius: 4px; }
+.bl-choose { display: flex; flex-direction: column; margin-top: 2px; max-width: none; }
+.bl-choose .item { text-align: left; }
+.bl-tick { display: block; margin-top: 8px; }
+.bl-gap { margin-bottom: 10px; }
+/* Family lines: beneath the Cards, all solid. */
+.bl-lines { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+.bl-lines .line { fill: none; stroke: var(--text); stroke-width: 1.5; opacity: 0.75; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+.bl-lines .line.drawing { stroke: var(--accent); stroke-dasharray: 4 3; opacity: 1; }
+.bl-lines .lit .line { opacity: 1; stroke-width: 2; }
+.bl-lines .picked .line { opacity: 1; stroke: var(--accent); stroke-width: 2.5; }
+/* Blue for non-blood ties (step, foster, adoptive, guardian, typed), red for creations. */
+.bl-lines .tie .line { stroke: light-dark(#2f7fd0, #5aa0e6); }
+.bl-lines .made .line { stroke: light-dark(#d03a3a, #e86060); }
+/* A Card selected: its lines stand out, the rest fade. */
+.bl-lines.focus g:not(.lit):not(.picked) .line { opacity: 0.18; }
+.bl-lines.focus .bl-ring:not(.lit):not(.picked) { opacity: 0.3; }
+/* The gold ring where partners meet; click it to pick their line. */
+.bl-ring { pointer-events: all; cursor: pointer; }
+.bl-ring circle { fill: var(--bg); stroke: #c9a227; stroke-width: 2.2; }
+.bl-ring .gem { fill: #bfe3ff; stroke: #c9a227; stroke-width: 0.8; }
+.bl-ring.picked circle { stroke: var(--accent); }
+.bl-lines .hit { fill: none; stroke: transparent; stroke-width: 10; pointer-events: stroke; cursor: pointer; vector-effect: non-scaling-stroke; }
+.bl-line-label {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  padding: 0 5px;
+  border: 1px solid var(--text);
+  border-radius: 8px;
+  background: var(--bg);
+  font-size: 11px;
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 1;
+}
+/* Rings for drawing a line: bottom middle and both sides of the Card under the mouse. */
+.bl-handle {
+  position: absolute;
+  z-index: 1;
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+  background: var(--bg);
+  cursor: crosshair;
+  opacity: 0;
+}
+.bl-handle.bottom { left: 50%; bottom: 3px; margin-left: -8px; }
+.bl-handle.left { left: 3px; top: 50%; margin-top: -8px; }
+.bl-handle.right { right: 3px; top: 50%; margin-top: -8px; }
+.bl-card:hover .bl-handle { opacity: 1; }
+.bl-card.dragged .bl-handle { opacity: 0; }
+.bl-relation { font: inherit; }
+.bl-own-pair { display: inline-flex; flex-direction: column; gap: 6px; }
+.bl-own-pair .bl-relation { width: 9em; }
+dialog.bl-new-line { width: 440px; }
+.bl-family { margin-top: 10px; }
+.bl-family > span { display: block; margin-bottom: 4px; }
+.bl-family ul { margin: 0; padding: 0; list-style: none; }
+.bl-family li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-bottom: 4px; }
+.bl-family .remove { margin-left: auto; }
+/* The two Cards a picked line joins. */
+.bl-card.line-end { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* Card colours (as on Timelines): the edge, and a light wash over the body. */
+.bl-card { background: linear-gradient(var(--wash, transparent), var(--wash, transparent)), var(--card); }
+.bl-colour-row { display: flex; align-items: center; gap: 10px; margin: 6px 0; }
+.bl-colours { display: flex; gap: 6px; }
+.bl-colours button { width: 20px; height: 20px; min-width: 0; padding: 0; border: 2px solid transparent; border-radius: 50%; }
+.bl-colours button.on { border-color: var(--text); box-shadow: 0 0 0 2px var(--bg) inset; }
+.bl-colours button.plain { background: var(--bg); border-color: var(--accent); }
+.bl-colours button.plain.on { outline: 2px solid var(--text); outline-offset: 1px; }
+
+/* The search bar, top right (as on Timelines). */
+.bl-find { position: absolute; top: 8px; right: 12px; z-index: 6; }
+.bl-find input {
+  width: 210px;
+  padding: 2px 8px;
+  border: 1px solid #888a;
+  border-radius: 4px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+}
+.bl-find input:focus { border-color: var(--accent); outline: none; box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 27%, transparent); }
+.bl-find-list {
+  position: absolute; right: 0; top: calc(100% + 4px); z-index: 7;
+  width: 340px; max-height: 60vh; overflow-y: auto; margin: 0; padding: 4px 0; list-style: none; font-size: 13px;
+  background: var(--bg); color: var(--text); border: 1px solid #8888; border-radius: 6px; box-shadow: 0 4px 14px #0003;
+}
+.bl-find-list li { display: flex; flex-wrap: wrap; gap: 0 8px; padding: 4px 10px; cursor: pointer; }
+.bl-find-list li.chosen { background: color-mix(in srgb, var(--accent) 13%, transparent); }
+.bl-find-list li.bl-find-none { cursor: default; opacity: 0.7; }
+.bl-find-title { flex: 1; min-width: 0; font-weight: 600; }
+.bl-find-date { opacity: 0.7; white-space: nowrap; }
+.bl-find-note { flex-basis: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; opacity: 0.85; }
+.bl-find-list mark { background: var(--find); color: inherit; border-radius: 2px; }
+/* A Card just picked from the search list glows twice, in its own colour. */
+.bl-card.bl-found { animation: bl-found 1.6s ease-out 5; }
+@keyframes bl-found {
+  0% { box-shadow: 0 0 0 4px var(--tint, var(--accent)), 0 4px 14px #0004; }
+  100% { box-shadow: 0 0 0 4px transparent, 0 4px 14px #0004; }
+}
+
+/* The top strip: drag it to move the Card with its descendants. */
+.bl-grab-tree {
+  position: absolute; left: 0; right: 0; top: 0; height: 14px; z-index: 3;
+  display: flex; justify-content: center; align-items: flex-start;
+  cursor: grab; touch-action: none;
+}
+.bl-grab-tree span {
+  font-size: 11px; line-height: 12px; padding: 0 6px; border-radius: 0 0 4px 4px;
+  background: var(--tint, var(--accent)); color: #fff; opacity: 0; transition: opacity 0.1s;
+}
+.bl-card:hover .bl-grab-tree span { opacity: 0.9; }
+.bl-grab-tree:hover { background: color-mix(in srgb, var(--tint, var(--accent)) 25%, transparent); }
+.bl-card.dragged .bl-grab-tree span { opacity: 0; }
+/* Cards sliding aside while another is dragged. */
+.bl-card.shuffled { opacity: 0.85; }/* Zooming out. Names keep their size on screen (--name-px), so other details
+   drop first: summary, then dates, then picture. Further out, Cards show by
+   group (Family, Lineage, Dynasty) in the group's colour, with its name over them. */
+.bl-card strong { font-size: var(--name-px, 12px); }
+.no-summary .bl-card:not(.selected) p,
+.no-dates .bl-card:not(.selected) small { display: none; }
+.no-picture .bl-card:not(.selected) .bl-pic { display: none; }
+.no-dates .bl-card strong { -webkit-line-clamp: 3; line-height: 1.1; }
+.far .bl-card { background: var(--wash); border: 0; border-radius: 8px; }
+.far .bl-card .bl-text,
+.far .bl-card .bl-handle,
+.far .bl-card .bl-grab-tree { display: none; }
+.far .bl-card.selected { transform: none; }
+.far .bl-lines { opacity: 0.35; }
+.bl-block { position: absolute; box-sizing: border-box; border: 3px solid; border-radius: 24px; cursor: grab; touch-action: none; }
+.bl-group-label {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  padding: 0.15em 0.6em;
+  border-radius: 1em;
+  color: #fff;
+  font-size: var(--group-px, 16px);
+  font-weight: 600;
+  white-space: nowrap;
+  box-shadow: 0 0.1em 0.4em #0004;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  z-index: 4;
+}
+/* Padlock: bottom right of a Card, or beside a group's name. Its size follows
+   --lock-px, which grows as you zoom out. Locked: solid padlock on a gold disc;
+   unlocked: bare outline. */
+.bl-lock { position: absolute; right: 2px; bottom: 2px; z-index: 3; display: grid; place-items: center; width: var(--lock-px, 16px); height: var(--lock-px, 16px); padding: 0; font-size: calc(var(--lock-px, 16px) * 0.78); line-height: 1; border: none; border-radius: 50%; background: transparent; color: light-dark(#6b7280, #9ca3af); cursor: pointer; opacity: 0; }
+.bl-card:hover .bl-lock, .bl-group-label .bl-lock, .bl-lock.on, .bl-lock:focus-visible, .locks-show .bl-lock { opacity: 0.9; }
+.bl-lock:hover { opacity: 1; }
+.bl-lock.on { background: #f5b301; color: #3a2a00; box-shadow: 0 0 0 1px #3a2a0055; }
+.bl-group-label .bl-lock { position: static; display: inline-grid; margin-left: 0.4em; width: 1.35em; height: 1.35em; font-size: 1em; vertical-align: middle; color: #fff; }
+.bl-group-label .bl-lock svg { width: 1.05em; height: 1.05em; }
+.bl-card.locked { box-shadow: inset 0 0 0 1px #f5b30099; }
+
+/* The centre +, under the Cards; and its glow, over them. */
+.bl-origin, .bl-origin-glow { position: absolute; transform: translate(-50%, -50%); pointer-events: none; line-height: 1; font-weight: 300; user-select: none; }
+.bl-origin { color: #8888; z-index: 0; }
+.bl-origin-glow { color: var(--accent); z-index: 5; opacity: 0; text-shadow: 0 0 0.3em var(--accent), 0 0 0.8em var(--accent); animation: bl-glow 0.8s ease-in-out 5; }
+@keyframes bl-glow { 0%, 100% { opacity: 0; } 50% { opacity: 1; } }
+/* Return to centre and the finder, top right beside Shuffle. */
+.bl-nav { position: relative; display: flex; align-items: center; gap: 3px; font-size: 0.9em; }
+.bl-nav button { font-size: 1em; padding: 3px 8px; }
+.bl-nav .bl-nav-step { padding: 3px 6px; }
+.bl-nav .bl-nav-name { width: 150px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; text-align: center; }
+.bl-nav-list {
+  position: absolute; left: 0; top: calc(100% + 4px); z-index: 7; display: flex; flex-direction: column; min-width: 100%;
+  max-height: 50vh; overflow-y: auto; padding: 4px; background: var(--bg); color: var(--text);
+  border: 1px solid #8888; border-radius: 6px; box-shadow: 0 4px 14px #0003;
+}
+.bl-nav-list button { text-align: left; border: none; background: transparent; white-space: nowrap; }
+.bl-nav-list button:hover { background: color-mix(in srgb, var(--accent) 13%, transparent); }
+.bl-nav-list button[aria-selected="true"] { font-weight: 600; }
+.bl-nav-list small { opacity: 0.6; margin-left: 6px; }

@@ -1,0 +1,35 @@
+/* A guided tour: a ring round one thing, and a note beside it. Clicks go
+   through the ring. */
+.tour-ring {
+  position: fixed;
+  z-index: 60;
+  box-sizing: border-box;
+  border: 3px solid var(--accent);
+  border-radius: 8px;
+  box-shadow: 0 0 14px 2px var(--accent);
+  pointer-events: none;
+  /* Pulses five times, like every glow in WW. */
+  animation: tour-pulse 1.4s ease-in-out 5;
+}
+@keyframes tour-pulse {
+  50% { box-shadow: 0 0 26px 8px var(--accent); }
+}
+.tour-note {
+  position: fixed;
+  z-index: 61;
+  box-sizing: border-box;
+  padding: 10px 14px 12px;
+  background: var(--bg);
+  color: var(--text, inherit);
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  box-shadow: 0 6px 24px #0004;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.tour-count { font-size: 12px; opacity: 0.7; }
+.tour-note h3 { margin: 4px 0; font-size: 16px; }
+.tour-note p { margin: 4px 0 10px; }
+.tour-buttons { display: flex; gap: 6px; align-items: center; }
+.tour-buttons span { flex: 1; }
+.tour-next { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 22%, transparent); }

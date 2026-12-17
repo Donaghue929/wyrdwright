@@ -1,0 +1,304 @@
+/* The Scratchpad, on the right edge. Tucked away, only its tab shows. */
+.scratchpad {
+  --tab: 32px;
+  /* Elsewhere, as wide as on the Desk (at least 200px), so Notes look the
+     same everywhere. */
+  --width: max(200px, calc(var(--desk-right) - 8px - var(--tab)));
+  /* Left of the Desk's scroll bar, and in the same place everywhere else,
+     so Notes never shift sideways. */
+  --bar: 17px;
+  position: fixed;
+  /* Below the Worldbuilding and Writer's Desk buttons, the same everywhere,
+     so Notes don't move up or down between the two. */
+  top: 40px;
+  bottom: 0;
+  right: var(--bar);
+  z-index: 20;
+  width: var(--width);
+  transform: translateX(100%);
+  transition: transform 0.2s ease-out;
+  /* Clicks go through the empty space, to the scroll bar under it. */
+  pointer-events: none;
+  /* The search box on top, the Notes below it. */
+  display: flex;
+  flex-direction: column;
+}
+.scratchpad.open { transform: none; }
+/* Tucked away with no scroll bar beside it: the tab sits flush with the
+   window's edge. (Open, the panel keeps its place, so Notes don't shift.) */
+.scratchpad.no-bar:not(.open) { transform: translateX(calc(100% + var(--bar))); }
+.scratchpad > * { pointer-events: auto; }
+.scratchpad:not(.open) > :is(.scratch-body, .scratch-search) { pointer-events: none; }
+/* On the Desk it reaches only to the page: the right margin, less a little
+   gap, and never further. It sits left of the Desk's scroll bar.
+   (--desk-right is in App.css.) */
+.scratchpad.on-desk {
+  --width: max(0px, calc(var(--desk-right) - 8px - var(--tab)));
+}
+/* The search box at the top of the panel. */
+.scratch-search {
+  position: relative;
+  flex: none;
+  padding: 6px 8px;
+  background: var(--bg);
+  border-left: 1px solid #8884;
+  border-bottom: 1px solid #8883;
+}
+.scratch-search input {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 3px 6px;
+  font: inherit;
+  font-size: 12px;
+  color: inherit;
+  background: var(--bg);
+  border: 1px solid #8886;
+  border-radius: 4px;
+}
+.scratch-search input:not(:focus):placeholder-shown { opacity: 0.6; }
+.scratch-count {
+  position: absolute;
+  right: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 11px;
+  opacity: 0.6;
+  pointer-events: none;
+}
+/* The Notes: the free ones scroll, the attached ones sit on top. */
+.scratch-body {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+.scratch-list {
+  height: 100%;
+  outline: none;
+  overflow-y: auto;
+  overflow-x: hidden;
+  background: var(--bg);
+  border-left: 1px solid #8884;
+}
+.scratchpad:not(.open) :is(.scratch-body, .scratch-search) { visibility: hidden; transition: visibility 0s 0.2s; }
+/* The space Notes sit on. Clicking an empty spot starts a Note. */
+.scratch-canvas { position: relative; min-height: 100%; }
+.note {
+  position: absolute;
+  box-sizing: border-box;
+  padding: 6px 8px;
+  font-size: 13px;
+  line-height: 1.4;
+  background: var(--note-wash);
+  border: 1px solid #8886;
+  border-radius: 4px;
+  cursor: default;
+  /* Pressing and moving drags it, so no text gets picked out. */
+  user-select: none;
+  touch-action: none;
+}
+.note.editing { user-select: auto; }
+.note.dragging { z-index: 1; box-shadow: 0 3px 10px #0003; cursor: grabbing; }
+/* Searching: Notes that don't match fade; the one Enter went to stands out. */
+.note.faded { opacity: 0.3; }
+.note.current { outline: 2px solid #e0a030; }
+.note mark { background: var(--find); color: inherit; border-radius: 2px; }
+.note.editing { border-color: #888c; background: var(--bg); }
+.note-text { white-space: pre-wrap; overflow-wrap: anywhere; min-height: 1.4em; }
+.note-edit {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0;
+  font: inherit;
+  line-height: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  outline: 0;
+  resize: none;
+  overflow: hidden;
+}
+/* The x that deletes a Note, on hover. */
+.note-delete {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  font-size: 13px;
+  line-height: 16px;
+  color: inherit;
+  background: var(--bg);
+  border: 1px solid #8886;
+  border-radius: 50%;
+  opacity: 0;
+}
+.note:hover .note-delete, .note:focus-visible .note-delete { opacity: 0.8; }
+.note-delete:hover { opacity: 1; }
+/* The tab rides on the panel's left edge, so it shows when tucked away. */
+.scratch-tab {
+  position: absolute;
+  /* The panel starts 40px down, so lift the tab 20px to sit level with the
+     Features tab (at the middle of the window). */
+  top: calc(50% - 20px);
+  transform: translateY(-50%);
+  right: 100%;
+  width: var(--tab);
+  padding: 16px 0;
+  writing-mode: vertical-rl;
+  font-size: 14px;
+  background: var(--bg);
+  color: inherit;
+  border: 1px solid #8886;
+  border-right: 0;
+  border-radius: 6px 0 0 6px;
+  opacity: 0.45;
+}
+.scratch-tab:hover, .scratch-tab:focus-visible, .scratchpad.open .scratch-tab { opacity: 1; }
+/* Notes attached to Desk paragraphs: level with their paragraph, at the
+   panel's left edge. They don't scroll with the panel. */
+.scratch-attached {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.scratch-attached .note { pointer-events: auto; background: var(--bg); box-shadow: inset 0 0 0 100vmax color-mix(in srgb, var(--pinned) 13%, transparent); border-left: 3px solid var(--pinned); }
+.scratch-attached .note.dragging { z-index: 2; }
+/* The Unlink button, on an attached Note that's picked out (single click). */
+.note-detach {
+  position: absolute;
+  top: -9px;
+  left: 6px;
+  padding: 0 6px;
+  font-size: 11px;
+  line-height: 16px;
+  color: inherit;
+  background: var(--bg);
+  border: 1px solid #8886;
+  border-radius: 8px;
+  opacity: 0.85;
+  display: none;
+}
+.note:focus-within:not(.editing) .note-detach { display: block; }
+.note-detach:hover { opacity: 1; }
+/* While dragging a Note over the Desk: the paragraph it would attach to. */
+.pad-target {
+  position: fixed;
+  z-index: 19;
+  pointer-events: none;
+  border: 2px solid color-mix(in srgb, var(--pinned) 53%, transparent);
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--pinned) 6%, transparent);
+}
+/* An attached Note shrinks to the bottom of its paragraph (at least a line);
+   a fade shows there's more. Picked out (single click), it shows in full,
+   on top. */
+.scratch-attached .note.solo:not(:focus-within):not(.editing) .note-text {
+  max-height: calc(var(--fit) - 14px);
+  overflow: hidden;
+}
+.scratch-attached .note.cut:not(:focus-within):not(.editing) .note-text {
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 0.5em), transparent);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 0.5em), transparent);
+}
+.scratch-attached .note:focus-within, .scratch-attached .note.editing { z-index: 3; }
+/* Several Notes on one paragraph: a bundle, like those on Timelines. A click
+   opens it out, the Notes stacked in full on top. */
+.note.note-bundle {
+  cursor: pointer;
+  border-top-color: #888;
+  box-shadow: inset 0 0 0 100vmax color-mix(in srgb, var(--pinned) 13%, transparent), 3px 3px 0 -1px var(--bg), 3px 3px 0 0 #888a;
+}
+.note.note-bundle .note-text {
+  max-height: calc(var(--fit) - 14px);
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 0.5em), transparent);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 0.5em), transparent);
+}
+.bundle-line { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: 0.75; }
+.scratch-attached .note.in-bundle { z-index: 3; box-shadow: 0 2px 8px #0002, inset 0 0 0 100vmax color-mix(in srgb, var(--pinned) 13%, transparent); }
+/* A free Note slides right, out from under attached ones, and back. */
+.scratch-canvas .note:not(.dragging) { transition: left 0.2s ease-out; }
+/* Marks beside the scroll bar showing where Notes are on the canvas: blue
+   for attached Notes, yellow for free ones. A click goes to the Note. The
+   mark itself is a little taller than it looks, so it's easier to hit. */
+.scratch-marks {
+  position: absolute;
+  /* The length of the slider's track, between the arrow buttons. */
+  top: var(--arrow);
+  bottom: var(--arrow);
+  width: 7px;
+  z-index: 4;
+  pointer-events: none;
+}
+.scratch-mark {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  height: 11px;
+  cursor: pointer;
+  pointer-events: auto;
+  --mark: #e0b020;
+}
+.scratch-mark.pinned { --mark: var(--pinned); }
+.scratch-mark::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 3px;
+  height: 5px;
+  border-radius: 1px;
+  background: var(--mark);
+}
+.scratch-mark:hover::after { filter: brightness(1.15); }
+/* The picked-out Note's mark glows in its colour. */
+.scratch-mark.picked { z-index: 1; }
+.scratch-mark.picked::after { box-shadow: 0 0 0 1px var(--mark), 0 0 6px 1px var(--mark); }
+/* The Scratchpad's own scroll bar: its arrow buttons are a set size, so the
+   marks can match the slider's track: a Note you can see has its mark
+   beside the slider. */
+.scratch-body { --arrow: 17px; }
+.scratch-list::-webkit-scrollbar { width: 17px; background: #8881; }
+.scratch-list::-webkit-scrollbar-button { display: none; }
+.scratch-list::-webkit-scrollbar-button:vertical:start:decrement,
+.scratch-list::-webkit-scrollbar-button:vertical:end:increment {
+  display: block;
+  height: var(--arrow);
+  background: no-repeat center / 9px 9px;
+}
+.scratch-list::-webkit-scrollbar-button:vertical:start:decrement {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M5 2L9 8H1z' fill='%23888'/%3E%3C/svg%3E");
+}
+.scratch-list::-webkit-scrollbar-button:vertical:end:increment {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M5 8L9 2H1z' fill='%23888'/%3E%3C/svg%3E");
+}
+.scratch-list::-webkit-scrollbar-button:hover { background-color: #8883; }
+.scratch-list::-webkit-scrollbar-button:active { background-color: #8885; }
+.scratch-list::-webkit-scrollbar-thumb {
+  min-height: 24px;
+  background: #8886;
+  background-clip: padding-box;
+  border: 4px solid transparent;
+  border-radius: 9px;
+}
+.scratch-list::-webkit-scrollbar-thumb:hover { background-color: #888a; }
+.scratch-list::-webkit-scrollbar-thumb:active { background-color: #888c; }
+/* Free Notes are yellow, attached ones blue. A picked-out Note (or one being
+   typed in) glows in its colour. */
+.note { --glow: #e0b020; }
+.scratch-attached .note { --glow: var(--pinned); }
+.note:focus-within:not(.dragging) {
+  border-color: var(--glow);
+  box-shadow: 0 0 0 1px var(--glow), 0 0 8px 1px var(--glow);
+  outline: none;
+}
+.scratch-attached .note:focus-within:not(.dragging) {
+  box-shadow: inset 0 0 0 100vmax color-mix(in srgb, var(--pinned) 13%, transparent), 0 0 0 1px var(--glow), 0 0 8px 1px var(--glow);
+}
+.scratch-attached .note.note-bundle:focus-within {
+  box-shadow: inset 0 0 0 100vmax color-mix(in srgb, var(--pinned) 13%, transparent), 3px 3px 0 -1px var(--bg), 3px 3px 0 0 #888a,
+    0 0 0 1px var(--glow), 0 0 8px 1px var(--glow);
+}

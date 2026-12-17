@@ -1,0 +1,27 @@
+/* The Settings page: section list on the left, the chosen section beside it. */
+.settings-page { display: flex; gap: 28px; align-items: flex-start; }
+.settings-list { display: flex; flex-direction: column; gap: 4px; min-width: 150px; padding-right: 16px; border-right: 1px solid var(--accent); }
+.settings-list h2 { margin: 0 0 8px; font-size: 16px; }
+.settings-list button { text-align: left; padding: 5px 10px; border: none; border-radius: 4px; background: none; color: inherit; font: inherit; cursor: pointer; }
+.settings-list button:hover { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.settings-list button.on { background: color-mix(in srgb, var(--accent) 22%, transparent); font-weight: 600; }
+.settings-body { flex: 1; max-width: 560px; }
+.settings-body h3 { margin: 0 0 6px; padding-bottom: 4px; font-size: 15px; border-bottom: 1px solid var(--accent); }
+/* "All Projects" or "This Project": says who a group of settings is for. */
+.settings-scope { margin: 16px 0 6px; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; opacity: 0.7; }
+.settings-row { display: flex; align-items: center; gap: 10px; margin: 6px 0; }
+.settings-row select { font: inherit; }
+.settings-tick { display: flex; align-items: center; gap: 6px; margin: 6px 0; }
+.settings-help { margin: 2px 0 8px; font-size: 12px; opacity: 0.75; }
+.settings-folder { margin: 4px 0; font-size: 13px; overflow-wrap: anywhere; }
+.settings-swatches { display: flex; gap: 8px; }
+.settings-swatches button { width: 18px; height: 18px; padding: 0; border: none; border-radius: 50%; cursor: pointer; }
+.settings-swatches button.on { outline: 2px solid var(--text); outline-offset: 2px; }
+.settings-templates { list-style: none; margin: 6px 0; padding: 0; }
+.settings-templates li { display: flex; align-items: center; gap: 4px; padding: 3px 0; border-bottom: 1px solid color-mix(in srgb, var(--text) 12%, transparent); }
+.settings-tpl-name { flex: 1; }
+.settings-tool { padding: 1px 6px; border: none; background: none; color: inherit; font: inherit; cursor: pointer; opacity: 0.7; }
+.settings-tool:hover { opacity: 1; }
+.settings-star.on { color: var(--accent); opacity: 1; }
+.settings-reset { margin-top: 28px; }/* Opens Help at "Contact and feedback". */
+.settings-list .settings-contact { margin-top: 18px; padding-top: 10px; border-top: 1px solid #8883; border-radius: 0; font-size: 13px; color: var(--accent); }

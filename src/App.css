@@ -1,0 +1,1349 @@
+:root {
+  font-family: "Segoe UI", sans-serif;
+  color-scheme: light dark;
+  /* The app's colours: light-dark(light mode, dark mode). The mode itself is
+     set in theme.ts. */
+  --bg: light-dark(#fff, #202020);
+  /* Timelines and Bloodlines Cards: a shade off the background. */
+  --card: light-dark(#f3f3f3, #2d2d2d);
+  --text: light-dark(#000, #e3e3e3);
+  --accent: light-dark(#3a8fd0, #4c9de0);
+  /* Pinned Scratchpad Notes: always blue, whatever the accent. */
+  --pinned: light-dark(#3a8fd0, #4c9de0);
+  --danger: light-dark(#d33, #f06a6a);
+  --teal: light-dark(#12a38c, #2cc2a8);
+  --green: light-dark(#22a35a, #3cbf72);
+  --grammar: light-dark(#38f, #6aa8ff);
+  /* Search matches, and the current one. */
+  /* Found and selected text: grey everywhere (Don: uniform). The match you're on is darker. */
+  --select: light-dark(#d4d4d4, #4a4a4a);
+  --find: var(--select);
+  --find-current: light-dark(#a8a8a8, #6e6e6e);
+  /* Free Scratchpad Notes. */
+  --note-wash: light-dark(#f4e9a833, #d4a91c1c);
+}
+html { background: var(--bg); color: var(--text); }
+* { box-sizing: border-box; }
+body { margin: 0; }
+/* Room on each side for the panel tabs (--tab-room), plus the scroll bar on
+   the right, so the tabs never cover the work. */
+.layout { display: flex; height: 100vh; padding-left: var(--tab-room); padding-right: calc(var(--tab-room) + 17px); }
+/* The open Scratchpad pushes Worldbuilding pages left, out from under it. */
+.layout.pad-open { padding-right: calc(max(200px, calc(var(--desk-right) - 30px)) + var(--tab-room) + 17px); }
+/* Tucks right under the open Feature Panel (and its tab); the work starts
+   past it. */
+nav {
+  width: calc(var(--panel-reach) - var(--tab-room));
+  flex-shrink: 0;
+  overflow-y: auto;
+  padding: 12px;
+  /* The line between the article list and the article: the accent. */
+  border-right: 1px solid var(--accent);
+  /* A column, so the Trash button can sit at the bottom. */
+  display: flex;
+  flex-direction: column;
+}
+nav > * { flex-shrink: 0; }
+/* The Trash button, at the bottom of each module's list; it stays in view
+   when the list scrolls. */
+.trash-link {
+  flex-shrink: 0;
+  position: sticky;
+  bottom: 0;
+}
+.cal-list > .new.cal-delete { margin-top: auto; }
+.cal-list > .new.cal-delete + .new.trash-link { margin-top: 8px; }
+.cal-list > .new.trash-link { margin: auto 0 0; }
+/* The bottom of the article list: Delete, then Trash. Stays in view when
+   the list scrolls. */
+.nav-bottom {
+  margin-top: auto;
+  padding-top: 12px;
+  position: sticky;
+  bottom: -12px;
+  background: var(--bg);
+  box-shadow: 0 12px 0 var(--bg);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.nav-bottom .new, .nav-bottom .list-actions .new { margin: 0; }
+.nav-bottom .list-actions { row-gap: 6px; }
+.nav-bottom .trash-link { position: static; }
+button { font: inherit; cursor: pointer; }
+/* Dark mode: Windows' own grey buttons and drop-downs are too bright on a
+   dark page. (No extra weight, so any button's own style still wins.) */
+:where([data-theme="dark"]) button, :where([data-theme="dark"]) select {
+  background-color: #333;
+  color: var(--text);
+  border: 1px solid #8886;
+  border-radius: 4px;
+}
+:where([data-theme="dark"]) button:where(:hover:not(:disabled)) { background-color: #3e3e3e; }
+:where([data-theme="dark"]) button:where(:disabled), :where([data-theme="dark"]) select:where(:disabled) {
+  color: color-mix(in srgb, var(--text) 45%, transparent);
+}
+.new { width: 100%; padding: 6px; margin-bottom: 12px; }
+.item {
+  display: block;
+  width: 100%;
+  padding: 6px 8px;
+  text-align: left;
+  background: none;
+  border: 0;
+  border-radius: 4px;
+  color: inherit;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.selected { background: #8883; }
+/* The Worldbuilding page, with the Writer's Desk button above it. */
+.world-side { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+main {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  padding: 24px 32px;
+}
+input, textarea {
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  outline: 0;
+}
+.title { font-size: 28px; font-weight: 600; }
+/* The toolbar and heading stay put; the article scrolls underneath. */
+.head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  gap: 6px;
+  margin: 0 -32px 8px;
+  padding: 8px 32px 6px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--accent);
+}
+/* Buttons that change the whole article. */
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border: 1px solid #8886;
+  border-radius: 6px;
+  background: #8882;
+}
+.toolbar select { margin-right: auto; font: inherit; }
+/* The head reaches the top edge, and focused fields don't hide behind it. */
+main:has(> .head) { padding-top: 0; scroll-padding-top: 144px; }
+/* Timelines sits right under the Writer's Desk button. */
+main:has(> .timelines), main:has(> .bloodlines), main:has(> .maps) { padding-top: 0; }
+textarea { resize: none; line-height: 1.6; }
+/* Keeps room to write; the page scrolls if the fields take up the window. */
+.body { flex: 1 0 240px; }
+/* Each section draws its own divider underneath. */
+.details { margin-bottom: 16px; }
+.details label, .field {
+  display: grid;
+  grid-template-columns: 180px 1fr auto;
+  align-items: baseline;
+  margin-bottom: 4px;
+}
+.details input, .details textarea {
+  min-width: 0;
+  padding: 0;
+}
+.field { position: relative; }
+.name { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
+/* A field you made: its name is only as wide as the text, so the tag sits beside it. */
+.name.own input { field-sizing: content; min-width: 3ch; }
+.tag {
+  flex-shrink: 0;
+  margin-right: 8px;
+  padding: 0 6px;
+  border: 1px solid #8888;
+  border-radius: 8px;
+  font-size: 11px;
+  opacity: 0.7;
+  cursor: help;
+}
+.field input { padding-right: 8px; }
+.field input.locked { cursor: default; }
+.field input.locked:focus-visible { outline: 0; }
+/* Sits in the margin, so field names stay lined up with those above. */
+.grip {
+  position: absolute;
+  left: -22px;
+  top: 0;
+  padding: 0 4px;
+  background: none;
+  border: 0;
+  color: inherit;
+  opacity: 0.35;
+  cursor: grab;
+  touch-action: none;
+}
+.field:hover .grip, .grip:focus-visible { opacity: 1; }
+.dragging { background: #8883; border-radius: 4px; }
+.dragging .grip { cursor: grabbing; opacity: 1; }
+.restore { margin-left: 8px; }
+.field textarea { field-sizing: content; }
+.field input:focus-visible, .field textarea:focus-visible {
+  outline: 1px solid #8888;
+}
+.remove {
+  align-self: start;
+  padding: 0 6px;
+  background: none;
+  border: 0;
+  color: inherit;
+  opacity: 0.6;
+}
+.remove:hover, .remove:focus-visible { opacity: 1; }
+.error { color: var(--danger); }
+dialog { background: var(--bg); color: var(--text); }
+dialog { max-width: 420px; border: 1px solid #8888; border-radius: 8px; }
+dialog input:focus-visible { outline: 2px solid; }
+.choices { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+dialog.viewer:focus { outline: none; }
+/* Previous and Next in the Gallery's large view, on the left. */
+.viewer-steps { display: flex; gap: 8px; margin-right: auto; }
+.related {
+  margin-bottom: 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--accent);
+}
+.related h2 { margin: 0 0 4px; font-size: inherit; }
+.related ul { margin: 0 0 4px; padding: 0; list-style: none; }
+.related li { display: flex; align-items: baseline; gap: 8px; }
+.related input { width: 100%; padding: 0; }
+.related input:focus-visible { outline: 1px solid #8888; }
+.related small { opacity: 0.6; }
+.related p { margin: 4px 0 0; }
+.jump {
+  padding: 0;
+  background: none;
+  border: 0;
+  color: inherit;
+  text-align: left;
+  text-decoration: underline;
+}
+.choose { max-width: 420px; border: 1px solid #8884; border-radius: 4px; }
+/* The marks that pulse over names on the Desk, from "Appears in". */
+.mention-pulse {
+  position: fixed;
+  z-index: 50;
+  pointer-events: none;
+  border-radius: 3px;
+  background: var(--accent);
+  opacity: 0;
+  animation: mention-pulse 0.65s ease-in-out 5;
+}
+@keyframes mention-pulse {
+  50% { opacity: 0.45; }
+}
+.appears-in .appears-head {
+  padding: 0;
+  background: none;
+  border: 0;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.appears-in .appears-arrow { display: inline-block; width: 1.1em; opacity: 0.7; }
+.appears-in > ul > li { display: block; }
+.appears-in .appears-list { margin: 2px 0 6px 1.1em; }
+.appears-in .appears-snippet {
+  padding: 2px 0;
+  background: none;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  opacity: 0.85;
+}
+.appears-in button.appears-snippet { cursor: pointer; }
+.appears-in button.appears-snippet:hover,
+.appears-in button.appears-snippet:focus-visible { opacity: 1; text-decoration: underline; }
+.related .undo { margin: 0 0 4px; }.family { min-width: 0; }
+.family ul { margin: 0; padding: 0; list-style: none; }
+.family li { display: flex; align-items: baseline; gap: 8px; }
+.family p { margin: 4px 0; }
+/* Keeps the relationship drop-down in step with the text around it. */
+.family select { font: inherit; }
+.details .family input { width: 100%; }
+.details .family input.own { width: 12em; }
+.family .comma { margin-left: -8px; }
+.family .own-pair { display: inline-flex; flex-direction: column; gap: 4px; }
+.details .family .own-pair input.own { width: 9em; }
+.details .family input:focus-visible { outline: 1px solid #8888; }
+.field div > textarea { width: 100%; }
+/* Family, Lineage and Dynasty: a name box with names already used below it. */
+.group-box { min-width: 0; }
+.group-box input { width: 100%; }
+.group-box small { opacity: 0.6; }
+.group-choice { display: flex; align-items: center; }
+.group-choice .remove { align-self: center; border-right: 0; }
+/* Honorific and Suffix: the text, then its "In heading" checkbox. */
+.part { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.part textarea { flex: 1; }
+.details label.include {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  font-size: 13px;
+  opacity: 0.7;
+}
+.include input:focus-visible { outline: 2px solid; }
+/* Beside a relative who is only a name. */
+.make { padding: 0 6px; font-size: 12px; }
+/* The heading and fields, with the main image to their right. */
+.top { container-type: inline-size; }
+.columns { display: flex; align-items: flex-start; gap: 24px; }
+.column { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+/* Clear of the Delete button above, and flush with its right edge. */
+.side { width: 240px; flex-shrink: 0; margin: 8px 0 16px; text-align: right; }
+.side p { margin: 4px 0 0; overflow-wrap: anywhere; }
+.portrait { display: flex; flex-direction: column; align-items: flex-end; margin: 0; }
+/* Shown whole: never cropped, and small ones aren't enlarged. */
+.portrait img { max-width: 240px; max-height: 320px; }
+.portrait figcaption { display: flex; gap: 8px; margin-top: 4px; }
+/* In a narrow window the main image sits above the heading instead. */
+@container (max-width: 700px) {
+  .columns { flex-direction: column; align-items: stretch; }
+  .side { order: -1; align-self: flex-end; }
+}
+.images {
+  margin-bottom: 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--accent);
+}
+/* The Gallery's drop zone: drag images in from your computer. Lights up
+   in the accent while files are dragged over the window. */
+.gallery-drop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 20px 12px;
+  border: 2px dashed #8886;
+  border-radius: 8px;
+  font-size: 13px;
+}
+.gallery-drop span { opacity: 0.7; }
+/* The Gallery's controls, with the find bar at the top right. */
+.gallery-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin-bottom: 10px; font-size: 13px; }
+.gallery-head h2 { margin: 0 6px 0 0; font-size: 16px; }
+.gallery-head label { display: flex; align-items: center; gap: 4px; }
+.gallery-head select { font: inherit; }
+.gallery-head input[type="range"] { width: 90px; accent-color: var(--accent); }
+.gallery-head button { font-size: 13px; padding: 1px 8px; }
+.gallery-find { margin-left: auto; }
+.gallery-sort { display: flex; align-items: center; gap: 4px; }
+.gallery-sort span { margin-right: 2px; }
+.gallery-sort button { background: none; border: 1px solid #8886; border-radius: 4px; color: inherit; }
+.gallery-sort button:hover { background: #8882; }
+.gallery-sort button.on {
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+  border-color: var(--accent);
+}
+.gallery-find .find-count { min-width: 5em; }
+/* Pictures at the chosen size, each with its name underneath. */
+.gallery .thumb { position: relative; min-width: var(--thumb); height: var(--thumb); }
+.gallery .thumb img { max-width: var(--thumb); max-height: var(--thumb); }
+.gallery li { width: var(--thumb); }
+.pic-name { width: 100%; font-size: 12px; text-align: center; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; opacity: 0.8; }
+/* Choosing images to delete: click a picture to tick it. */
+.gallery ul.picking .view { cursor: pointer; }
+.gallery li.ticked .view img { outline: 3px solid var(--accent); outline-offset: 2px; }
+.pick-box { position: absolute; top: 4px; left: 4px; margin: 0; pointer-events: none; accent-color: var(--accent); }
+.dropping .gallery-drop {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+.images h2 { margin: 0 0 4px; font-size: inherit; }
+.images ul {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+}
+.images ul:empty { display: none; }
+.images li { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.images li button, .portrait button { font-size: 12px; padding: 0 6px; }
+.images li > div:last-child { display: flex; gap: 4px; }
+.thumb { min-width: 120px; height: 120px; display: flex; align-items: center; justify-content: center; }
+.thumb img { max-width: 120px; max-height: 120px; }
+.images p { margin: 0 0 8px; }
+.missing { font-size: 12px; opacity: 0.6; overflow-wrap: anywhere; }
+/* A picture you can click to see it large. */
+.images li button.view, .portrait button.view {
+  padding: 0;
+  background: none;
+  border: 0;
+  cursor: zoom-in;
+}
+/* No gap under the picture, so the focus border fits it. */
+.view img { display: block; }
+/* The large view: as big as the window allows, leaving room for the words. */
+dialog.viewer {
+  min-width: min(480px, calc(100vw - 32px));
+  max-width: calc(100vw - 32px);
+  max-height: calc(100vh - 32px);
+}
+.large { text-align: center; }
+.large img { max-width: calc(100vw - 80px); max-height: max(160px, 100vh - 300px); }
+/* Takes its width from the picture, so long text can't stretch the box. */
+.about { width: 0; min-width: 100%; }
+/* A tall or square image: its details on the right of it. */
+dialog.viewer.tall[open] { display: flex; flex-direction: row; align-items: flex-start; gap: 16px; }
+.viewer.tall .large img { max-width: calc(100vw - 420px); max-height: calc(100vh - 64px); }
+.viewer.tall .about { width: 320px; min-width: 0; flex: none; max-height: calc(100vh - 64px); overflow-y: auto; }
+.viewer.tall .about label:first-child { margin-top: 0; }
+.about label { display: block; margin-top: 8px; }
+.about textarea, .about input {
+  display: block;
+  width: 100%;
+  padding: 2px 6px;
+  border: 1px solid #8886;
+  border-radius: 4px;
+}
+.about textarea:focus-visible, .about input:focus-visible { outline: 2px solid; }
+.about p { margin: 8px 0 0; }
+.about p span + span::before { content: ", "; }
+/* The line left after removing an image. */
+.undo p { margin: 0; }
+.images .undo, .side .undo { margin-bottom: 8px; }
+.undo label { display: block; }
+.warning { font-size: 12px; opacity: 0.7; }
+/* An image listed in the Trash. */
+.item.binned { display: flex; align-items: center; gap: 6px; }
+.binned img { max-width: 32px; max-height: 32px; flex-shrink: 0; }
+.binned .tag { margin: 0; cursor: inherit; }
+.binned .label { overflow: hidden; text-overflow: ellipsis; }
+.binned .missing { display: none; }
+/* Files being dragged in. */
+main.dropping { outline: 2px dashed; outline-offset: -8px; }
+/* The head covers the top of that outline, so it draws its own. */
+main.dropping > .head::before {
+  content: "";
+  position: absolute;
+  inset: 6px 6px -1px;
+  border: 2px dashed;
+  border-bottom: 0;
+  pointer-events: none;
+}
+.drop-note {
+  position: fixed;
+  left: calc(50% + 110px);
+  bottom: 24px;
+  transform: translateX(-50%);
+  padding: 6px 14px;
+  border: 1px solid #8888;
+  border-radius: 8px;
+  background: var(--bg);
+  pointer-events: none;
+}/* Article layout: sections, each ending in a divider. */
+.section { margin-bottom: 12px; }
+.section h2 { margin: 0 0 4px; font-size: inherit; }
+.section.editing { outline: 1px dashed #8888; outline-offset: 4px; margin-bottom: 20px; }
+.controls { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.details .controls input { flex: 1; font-weight: 600; }
+.controls input:focus-visible { outline: 1px solid #8888; }
+.controls button { font-size: 12px; padding: 0 6px; }
+/* A hidden line keeps its space, and its checkbox. */
+.divider { display: flex; justify-content: flex-end; border-bottom: 1px solid var(--accent); }
+.divider.hidden { border-bottom-color: transparent; }
+.details label.check { display: flex; align-items: center; gap: 4px; margin: 0; font-size: 11px; opacity: 0.5; }
+.details label.check:hover, .details label.check:focus-within { opacity: 1; }
+/* A section's columns. Rows are shared, so each is as tall as its tallest field. */
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  align-items: start;
+  column-gap: 28px; /* room for the next column's grips */
+  min-height: 12px;
+}
+.grid.cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.grid.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.grid.cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.outline {
+  align-self: stretch;
+  min-height: 28px;
+  border: 1px dashed #8886;
+  border-radius: 4px;
+  pointer-events: none;
+}
+/* With several columns, each field's name sits above its value. */
+.grid:not(.cols-1) > .field { grid-template-columns: minmax(0, 1fr) auto; align-content: start; }
+.grid:not(.cols-1) > .field > .name { grid-area: 1 / 1; font-size: 13px; opacity: 0.75; }
+.grid:not(.cols-1) > .field > .remove { grid-area: 1 / 2; }
+.grid:not(.cols-1) > .field > :not(.name, .remove, .grip) { grid-area: 2 / 1 / auto / -1; }
+.details { container-type: inline-size; }
+@container (max-width: 400px) {
+  .grid.cols-2 { grid-template-columns: minmax(0, 1fr); }
+  .grid.cols-2 > .field { grid-area: auto !important; }
+  .grid.cols-2 > .outline, .grid.cols-2 .grip { display: none; }
+}
+@container (max-width: 560px) {
+  .grid.cols-3 { grid-template-columns: minmax(0, 1fr); }
+  .grid.cols-3 > .field { grid-area: auto !important; }
+  .grid.cols-3 > .outline, .grid.cols-3 .grip { display: none; }
+}
+@container (max-width: 720px) {
+  .grid.cols-4 { grid-template-columns: minmax(0, 1fr); }
+  .grid.cols-4 > .field { grid-area: auto !important; }
+  .grid.cols-4 > .outline, .grid.cols-4 .grip { display: none; }
+}
+/* The linked items listed before Trash is emptied. */
+dialog ul.listing { max-height: 40vh; overflow-y: auto; }
+/* Hidden things stay hidden, whatever display they would otherwise have. */
+[hidden] { display: none !important; }
+/* The Writer's Desk: one plain page, 100px left of the middle of the window
+   so the Scratchpad has more room (but at least 170px from the left edge).
+   The page is 64% of the window (at least 480px), less the scroll bar. */
+:root {
+  --desk-w: calc(100vw - 17px);
+  --sheet-w: max(calc(var(--desk-w) * 0.64), min(var(--desk-w), 480px));
+  --desk-gap: calc((var(--desk-w) - var(--sheet-w)) / 2);
+  --desk-left: max(min(var(--desk-gap), 170px), calc(var(--desk-gap) - 100px));
+  --desk-right: calc(var(--desk-w) - var(--sheet-w) - var(--desk-left));
+  /* Puts things centred across the window in line with the page. */
+  --desk-shift: max(0px, calc(var(--desk-right) - var(--desk-left)));
+  /* The strip down each side of Worldbuilding pages, as wide as the panel
+     tabs (FeaturePanel.css, Scratchpad.css). */
+  --tab-room: 32px;
+  /* How far the open Feature Panel and its tab reach: to the Desk page's
+     margin, less a little gap. The left column of every Worldbuilding page
+     (article list, Gallery, Calendars, Timelines, Bloodlines) ends here too,
+     so the panel covers exactly that column. */
+  --panel-reach: max(172px, calc(var(--desk-left) - 8px));
+}
+.desk { display: flex; flex-direction: column; height: 100vh; }
+.desk-bar {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  padding: 8px 16px;
+  opacity: 0.45;
+}
+.desk-bar:hover, .desk-bar:focus-within { opacity: 1; }
+.desk-toggle { font-size: 12px; padding: 2px 10px; }
+.desk-back { font-size: 12px; padding: 2px 10px; margin-right: 8px; }
+/* The formatting buttons along the top of the page. Faint until you reach for them. */
+.desk-tools {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+  padding: 4px calc(16px + var(--desk-shift)) 8px 16px;
+  opacity: 0.45;
+}
+.desk-tools:hover, .desk-tools:focus-within { opacity: 1; }
+.desk-tools button {
+  min-width: 32px;
+  padding: 2px 8px;
+  font-size: 13px;
+  background: none;
+  border: 1px solid #8886;
+  border-radius: 4px;
+  color: inherit;
+}
+.desk-tools button:hover { background: #8882; }
+.desk-tools button.on {
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+  border-color: var(--accent);
+}
+/* The word count, along the bottom. */
+.desk-foot {
+  padding: 4px calc(16px + var(--desk-shift)) 6px 16px;
+  font-size: 12px;
+  text-align: center;
+  opacity: 0.45;
+  min-height: 24px;
+}
+.desk-page { flex: 1; overflow-y: auto; }
+.sheet {
+  width: 64%;
+  min-width: min(100%, 480px);
+  margin: 0 0 0 var(--desk-left);
+  padding: 24px 0 40vh;
+}
+.sheet .ProseMirror {
+  outline: 0;
+  min-height: 50vh;
+  font: 19px/1.7 Georgia, "Times New Roman", serif;
+}
+.sheet .ProseMirror p { margin: 0 0 1em; }
+/* Highlighted text: light grey, not the Windows blue, everywhere in WW. */
+::selection { background: var(--select); }
+.sheet .ProseMirror :is(h1, h2, h3) { line-height: 1.25; margin: 1.4em 0 0.5em; }
+.sheet .ProseMirror h1 { font-size: 1.8em; }
+.sheet .ProseMirror h2 { font-size: 1.4em; }
+.sheet .ProseMirror h3 { font-size: 1.15em; }
+.sheet .ProseMirror blockquote {
+  margin: 0 0 1em;
+  padding-left: 1.2em;
+  border-left: 3px solid #8886;
+  font-style: italic;
+}
+.sheet .ProseMirror :is(ul, ol) { margin: 0 0 1em; padding-left: 1.6em; }
+.sheet .ProseMirror li p { margin: 0 0 0.3em; }
+/* A scene break: three stars in the middle of the line. */
+.sheet .ProseMirror hr {
+  height: auto;
+  margin: 1.2em 0;
+  border: 0;
+  text-align: center;
+  overflow: visible;
+}
+.sheet .ProseMirror hr::after { content: "\2726   \2726   \2726"; white-space: pre; opacity: 0.6; }
+.sheet .ProseMirror hr.ProseMirror-selectednode::after { opacity: 1; outline: 1px solid #8888; }
+/* A hint on an empty page. */
+.sheet .ProseMirror > p:only-child:has(> br:only-child)::before {
+  content: "Start writing...";
+  float: left;
+  height: 0;
+  opacity: 0.4;
+  pointer-events: none;
+}
+/* The find bar on the Desk (Ctrl+F, Ctrl+H). Not faint: you're using it. */
+/* At the top right of the page: find bars go top right everywhere in WW.
+   Replace sits under Find, lined up with it. */
+.desk-find {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  align-self: flex-end;
+  max-width: calc(100vw - var(--desk-left));
+  gap: 4px;
+  margin-right: calc(var(--desk-right) + 17px);
+  padding: 0 0 8px;
+  font-size: 13px;
+}
+.find-row { display: flex; flex-wrap: wrap; justify-content: flex-start; align-items: center; gap: 6px; }
+.find-row > input {
+  width: 16em;
+  padding: 2px 6px;
+  border: 1px solid #8886;
+  border-radius: 4px;
+}
+.find-row > input:focus-visible { outline: 2px solid; }
+.find-row button {
+  min-width: 28px;
+  padding: 2px 8px;
+  font-size: 13px;
+  background: none;
+  border: 1px solid #8886;
+  border-radius: 4px;
+  color: inherit;
+}
+.find-row button:hover:not(:disabled) { background: #8882; }
+.find-row button.on { background: #8884; border-color: #888c; }
+.find-row button:disabled { opacity: 0.4; cursor: default; }
+.find-row label { display: flex; align-items: center; gap: 4px; }
+/* Fixed width, so the buttons don't shift as the count changes. */
+.find-count { min-width: 8em; opacity: 0.7; }
+/* Matches in the text, and the one you're on. */
+.sheet .find-match { background: var(--find); border-radius: 2px; }
+.sheet .find-current { background: var(--find-current); }
+/* The page, with the Outline list over its left margin. */
+.desk-body { flex: 1; min-height: 0; display: flex; position: relative; }
+.desk-outline {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  z-index: 1;
+  width: calc(var(--desk-left) - 12px);
+  max-width: 280px;
+  overflow-y: auto;
+  padding: 24px 4px 24px 30px;
+  font-size: 13px;
+  opacity: 0.45;
+}
+.desk-outline:hover, .desk-outline:focus-within { opacity: 1; }
+/* Names here are for clicking, not selecting. */
+.desk-outline { user-select: none; }
+.desk-outline ul { margin: 0; padding: 0; list-style: none; }
+.desk-outline li { display: flex; align-items: center; gap: 2px; border-radius: 4px; }
+.desk-outline li.current { background: #8883; }
+.desk-outline li.current .entry { font-weight: 600; }
+.desk-outline button {
+  padding: 2px 0;
+  background: none;
+  border: 0;
+  color: inherit;
+  text-align: left;
+}
+.desk-outline .fold { flex-shrink: 0; width: 14px; font-size: 11px; opacity: 0.7; }
+.desk-outline .entry { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+/* Bookmarks stand apart from headings. */
+.desk-outline li.bookmark .entry, .desk-outline li.bookmark input { color: var(--accent); font-style: italic; }
+.desk-outline li.active .entry { background: color-mix(in srgb, var(--accent) 24%, transparent); border-radius: 3px; }
+.desk-outline .unmark { flex-shrink: 0; padding: 0 4px; opacity: 0; }
+.desk-outline li:hover .unmark, .desk-outline .unmark:focus-visible { opacity: 0.7; }
+.desk-outline input {
+  flex: 1;
+  min-width: 0;
+  padding: 1px 4px;
+  border: 1px solid #8886;
+  border-radius: 4px;
+}
+/* In a narrow window there's no margin to put it in. */
+@media (max-width: 900px) { .desk-outline { display: none; } }
+/* Bookmarked text: a soft wash of the Accent (or the colour chosen). */
+.bm-range { background: color-mix(in srgb, var(--bm, var(--accent)) 24%, transparent); border-radius: 2px; }
+:root[data-theme=dark] .bm-range { background: color-mix(in srgb, var(--bm, var(--accent)) 34%, transparent); }
+.desk-menu .bm-swatches { display: flex; gap: 6px; padding: 6px 10px 4px; }
+.desk-menu .bm-swatches button { width: 16px; height: 16px; padding: 0; border-radius: 50%; border: 2px solid transparent; }
+.desk-menu .bm-swatches button.on { border-color: var(--text); }
+/* The right-click menu on the page. */
+.desk-menu {
+  position: fixed;
+  z-index: 10;
+  min-width: 200px;
+  padding: 4px;
+  font-size: 13px;
+  background: var(--bg);
+  border: 1px solid #8888;
+  border-radius: 6px;
+  box-shadow: 0 4px 16px #0004;
+}
+.desk-menu button {
+  display: flex;
+  justify-content: space-between;
+  gap: 24px;
+  width: 100%;
+  padding: 4px 10px;
+  background: none;
+  border: 0;
+  border-radius: 4px;
+  color: inherit;
+  text-align: left;
+}
+.desk-menu button:hover:not(:disabled) { background: #8883; }
+.desk-menu button:disabled { opacity: 0.4; cursor: default; }
+.desk-menu button span { opacity: 0.6; }
+.desk-menu hr { margin: 4px 0; border: 0; border-top: 1px solid #8884; }
+.desk-menu p { margin: 4px 10px; opacity: 0.7; }
+/* Calendars: the Project's calendars on the left, the one chosen beside them. */
+.calendars {
+  display: grid;
+  /* The list tucks under the open Feature Panel and its tab; the calendar
+     starts past it. */
+  grid-template-columns: calc(var(--panel-reach) - 32px - var(--tab-room)) minmax(0, 1fr) minmax(200px, 280px);
+  gap: 24px 30px;
+  align-items: start;
+  /* At least the page's height, so the list can reach the bottom. */
+  flex: 1 0 auto;
+}
+.cal-list { display: flex; flex-direction: column; gap: 2px; align-self: stretch; }
+.cal-list .new { margin: 8px 0 0; }
+.cal-new { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
+.cal-new button { font-size: 12px; padding: 2px 8px; }
+.cal-form { max-width: 560px; }
+.cal-form section { margin-bottom: 20px; padding-bottom: 12px; border-bottom: 1px solid #8884; }
+.cal-form h2 { margin: 0 0 8px; font-size: inherit; }
+.cal-top { margin: 0 0 8px; }
+.cal-form input, .cal-form select {
+  font: inherit;
+  padding: 2px 6px;
+  border: 1px solid #8886;
+  border-radius: 4px;
+}
+.cal-form input:focus-visible, .cal-form select:focus-visible { outline: 2px solid; }
+.cal-line { display: grid; grid-template-columns: 140px minmax(0, 1fr); align-items: baseline; gap: 8px; margin-bottom: 6px; }
+.cal-line input:not(.cal-num) { width: 100%; }
+.cal-num { width: 6em; }
+.cal-rows { margin: 0 0 6px; padding: 0; list-style: none; }
+.cal-rows li { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
+.cal-rows li input:not(.cal-num, .cal-colour) { flex: 1; min-width: 0; }
+.cal-grip {
+  padding: 0 4px;
+  background: none;
+  border: 0;
+  color: inherit;
+  opacity: 0.45;
+  cursor: grab;
+  touch-action: none;
+}
+.cal-rows li:hover .cal-grip, .cal-grip:focus-visible { opacity: 1; }
+.cal-rows li.dragging { background: #8883; border-radius: 4px; }
+.cal-rows li.dragging .cal-grip { cursor: grabbing; }
+.cal-unit { font-size: 13px; opacity: 0.7; }
+.cal-add { font-size: 12px; padding: 2px 8px; margin-bottom: 8px; }
+.cal-hint { margin: 4px 0 8px; font-size: 13px; opacity: 0.7; }
+.cal-apply .choices { align-items: baseline; margin-top: 0; }
+.cal-apply ul.error { margin: 0 0 8px; padding-left: 1.2em; }
+.cal-extra { margin-bottom: 10px; padding: 6px 8px; border: 1px solid #8884; border-radius: 6px; }
+.cal-extra-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 4px; }
+.cal-extra-row > input:not(.cal-num) { flex: 1; min-width: 0; }
+.cal-extra .cal-hint { margin: 0; }
+/* Ages: a box per Age, dragged like the rows above. */
+.cal-rows li.cal-extra { display: block; }
+.cal-age-pick { display: block; margin-bottom: 6px; font: inherit; }
+.cal-form input.cal-colour { width: 36px; height: 26px; padding: 1px 2px; flex-shrink: 0; }
+/* The year preview, beside the form. */
+.cal-preview { position: sticky; top: 0; font-size: 13px; }
+.cal-year { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; }
+.cal-year button { padding: 0 8px; }
+.cal-year input { font: inherit; padding: 1px 4px; border: 1px solid #8886; border-radius: 4px; }
+.cal-bars { margin: 0 0 8px; padding: 0; list-style: none; }
+.cal-bars li { margin-bottom: 6px; }
+.cal-bar {
+  position: relative;
+  display: flex;
+  min-width: 2px;
+  height: 22px;
+  border: 1px solid #8886;
+  border-radius: 3px;
+  background: #8882;
+  overflow: hidden;
+}
+.cal-bar b {
+  position: absolute;
+  left: 6px;
+  top: 2px;
+  font-weight: normal;
+  white-space: nowrap;
+}
+.cal-bars small { opacity: 0.7; }
+.cal-plus { color: var(--accent); opacity: 1; }
+/* In a narrow window the preview goes under the form. */
+@media (max-width: 1100px) {
+  .calendars { grid-template-columns: calc(var(--panel-reach) - 32px - var(--tab-room)) minmax(0, 1fr); }
+  .cal-preview { grid-column: 2; position: static; }
+}
+/* Session time, shown now and then above the word count. */
+.desk-time {
+  min-height: 20px;
+  padding: 0 calc(16px + var(--desk-shift)) 0 16px;
+  font-size: 13px;
+  text-align: center;
+  color: var(--teal);
+}
+.desk-time span { animation: desk-time-in 1.2s ease-out; }
+@keyframes desk-time-in { from { opacity: 0; } to { opacity: 1; } }
+/* Calendars: the View / Edit switch and the month grid. */
+.cal-modes { display: flex; align-items: center; gap: 6px; }
+.cal-modes button { font-size: 13px; padding: 2px 12px; }
+.cal-modes button.on {
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+  border-color: var(--accent);
+}
+/* The chosen calendar in the list. */
+.cal-list .item.selected { background: color-mix(in srgb, var(--accent) 22%, transparent); }
+.cal-list .item:not(.selected):hover { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.mv-gap { flex: 1; }
+.mv-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 6px; }
+.mv-bar strong { font-size: 18px; min-width: 12em; text-align: center; }
+.mv-bar button { padding: 0 10px; }
+.mv-bar select, .mv-bar input { font: inherit; padding: 2px 6px; border: 1px solid #8886; border-radius: 4px; }
+.mv-seasons { display: flex; height: 6px; border-radius: 3px; overflow: hidden; background: #8882; }
+.mv-seasons span { min-width: 1px; }
+.mv-note { margin: 2px 0 6px; font-size: 12px; opacity: 0.7; }
+.mv-grid { display: grid; gap: 2px; margin-top: 6px; }
+.mv-head { padding: 2px 4px; font-size: 12px; text-align: center; opacity: 0.7; overflow: hidden; text-overflow: ellipsis; }
+.mv-day { min-height: 56px; padding: 3px 6px; border: 1px solid #8884; border-radius: 4px; font-size: 13px; }
+.mv-rest {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  padding: 4px 8px;
+  border-radius: 4px;
+  background: #8883;
+  font-size: 13px;
+}
+/* Calendars: the present day, and marking days on the grid. */
+/* Lined up with the calendar, past the list. */
+.cal-today { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; margin: 0 0 12px calc(var(--panel-reach) - var(--tab-room)); }
+.cal-picker { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+/* In an article: "Year" sits right beside its box, on the same line. */
+.details .cal-picker label, .related .cal-picker label { display: inline-flex; align-items: center; gap: 6px; margin: 0; }
+.details .cal-picker input.cal-num, .related .cal-picker input.cal-num { width: 10ch; flex: none; }
+.cal-today select, .cal-today input {
+  font: inherit;
+  padding: 2px 6px;
+  border: 1px solid #8886;
+  border-radius: 4px;
+}
+.cal-today input:focus-visible, .cal-today select:focus-visible { outline: 2px solid; }
+.cal-inuse { font-size: 13px; opacity: 0.7; }
+button.mv-day {
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-start;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+}
+button.mv-day:hover, button.mv-xday:hover,
+button.mv-day.mv-picked, button.mv-xday.mv-picked { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+/* Intercalary days sit on a grey strip, so their pick needs a stronger tint. */
+button.mv-xday.mv-picked { background: color-mix(in srgb, var(--accent) 40%, transparent); }
+.mv-xday { padding: 0 6px; background: none; border: 1px solid transparent; border-radius: 4px; color: inherit; font: inherit; }
+.mv-today { outline: 2px solid var(--accent); outline-offset: -1px; }
+.mv-pick { margin: 6px 0 0; }
+/* Born, Died and the worked-out Age. */
+.date-entry { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; min-width: 0; }
+.date-entry .date-text.plain { opacity: 0.7; }
+.date-entry p.error { flex-basis: 100%; margin: 0; font-size: 13px; }
+.date-entry select, .date-entry input {
+  font: inherit;
+  padding: 2px 6px;
+  border: 1px solid #8886;
+  border-radius: 4px;
+}
+.date-entry input:focus-visible, .date-entry select:focus-visible { outline: 2px solid; }
+/* A red dot in the article list: something in its dates needs attention. */
+.dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--danger);
+  vertical-align: middle;
+}
+/* Repeating cycles: the names box, and day marks on the month grid. */
+.cal-form textarea.cal-names {
+  display: block;
+  width: 100%;
+  margin-bottom: 4px;
+  padding: 2px 6px;
+  border: 1px solid #8886;
+  border-radius: 4px;
+}
+.cal-form textarea.cal-names:focus-visible { outline: 2px solid; }
+button.mv-day { flex-direction: column; min-width: 0; }
+.mv-mark { color: var(--accent); font-size: 11px; }
+.mv-day .mv-mark { max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }/* Spelling (red) and grammar (blue) underlines, on the Desk and in article text. */
+.spell-bad, .grammar-bad {
+  text-decoration-line: underline;
+  text-decoration-style: wavy;
+  text-decoration-thickness: 1px;
+  text-decoration-skip-ink: none;
+  text-underline-offset: 3px;
+}
+.spell-bad { text-decoration-color: color-mix(in srgb, var(--danger) 80%, transparent); }
+.grammar-bad { text-decoration-color: var(--grammar); }
+/* Article text: the underlines sit on a see-through layer behind the box. */
+.spell-wrap { position: relative; display: flex; min-height: 0; }
+.spell-wrap > textarea { flex: 1; position: relative; min-width: 0; }
+.spell-back {
+  position: absolute;
+  overflow: hidden;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  color: transparent;
+  pointer-events: none;
+  box-sizing: border-box;
+  margin: 0;
+  border: 0;
+}
+.desk-menu .spell-fix { font-weight: 600; }
+.desk-menu .spell-note { max-width: 260px; font-size: 12px; }
+/* The ABC button's menu, under the formatting bar. */
+.spell-menu-wrap { position: relative; }
+.desk-tools button.off { text-decoration: line-through; }
+.spell-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 190px;
+  padding: 8px 10px;
+  font-size: 13px;
+  background: var(--bg);
+  border: 1px solid #8888;
+  border-radius: 6px;
+  box-shadow: 0 4px 16px #0004;
+}
+.spell-menu label { display: flex; align-items: center; gap: 6px; }
+.spell-menu select { margin-left: auto; font: inherit; }
+.desk-tools:has(.spell-menu) { opacity: 1; }
+/* The ABC menu's word list button, and the word list box. */
+.spell-menu .spell-list-button { margin-top: 2px; font: inherit; }
+dialog.word-list { min-width: 320px; }
+.word-add { display: flex; gap: 6px; margin-bottom: 8px; }
+.word-add input { flex: 1; border-bottom: 1px solid #8886; }
+.word-items { list-style: none; margin: 0 0 8px; padding: 0; max-height: 40vh; overflow-y: auto; }
+.word-items li { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 1px 2px; }
+.word-items li:hover { background: #8882; }
+.word-items li > button { background: none; border: 0; color: inherit; opacity: 0.6; cursor: pointer; }
+.word-items li > button:hover { opacity: 1; }
+.word-items label { display: flex; align-items: center; gap: 6px; }
+.word-empty { opacity: 0.7; font-size: 13px; }
+.word-import { border-top: 1px solid #8884; padding-top: 8px; margin-bottom: 8px; }
+.word-import-buttons { display: flex; gap: 6px; }
+/* Autocomplete: the rest of the word, in grey, after the cursor. */
+.auto-ghost { opacity: 0.45; pointer-events: none; user-select: none; }
+.auto-ghost-box {
+  position: absolute;
+  z-index: 2;
+  white-space: pre;
+  line-height: normal;
+  background: var(--bg);
+  color: GrayText;
+  opacity: 1;
+}
+/* The special characters grid. */
+.char-picker {
+  position: fixed;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  width: 336px;
+  height: min(590px, calc(100vh - 16px));
+  padding: 8px 10px;
+  font-size: 13px;
+  background: var(--bg);
+  border: 1px solid #8888;
+  border-radius: 6px;
+  box-shadow: 0 4px 16px #0004;
+}
+.char-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+.char-head input { flex: 1; margin-right: 8px; border-bottom: 1px solid #8886; }
+.char-list { flex: 1; overflow-y: auto; min-height: 0; }
+.char-head span { opacity: 0.5; font-size: 12px; }
+.char-picker h4 { margin: 8px 0 4px; font-size: 12px; font-weight: 600; opacity: 0.7; }
+.char-grid { display: flex; flex-wrap: wrap; gap: 2px; }
+.char-grid button {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  font-size: 16px;
+  font-family: Georgia, "Times New Roman", serif;
+  background: none;
+  border: 1px solid #8884;
+  border-radius: 4px;
+  color: inherit;
+}
+.char-grid button:hover { background: #8883; }
+/* "Add to Bloodline" and "Add family to Bloodline" on a Character article. */
+.bl-add { display: flex; gap: 8px; margin: 0 0 6px; }
+.bl-add > span { position: relative; }
+.bl-menu {
+  position: absolute; left: 0; top: calc(100% + 2px); z-index: 20;
+  display: flex; flex-direction: column; min-width: 200px; max-height: 40vh; overflow-y: auto;
+  background: var(--bg); color: var(--text); border: 1px solid #8888; border-radius: 6px;
+  box-shadow: 0 4px 14px #0003; padding: 4px;
+}
+.bl-menu button { text-align: left; border: none; background: none; padding: 4px 8px; border-radius: 4px; }
+.bl-menu button:hover:not(:disabled) { background: #8882; }
+.bl-menu button:disabled { opacity: 0.5; }
+.bl-menu form { display: flex; gap: 4px; padding: 4px; }
+.bl-menu form input { flex: 1; min-width: 0; }
+dialog .warning { color: var(--danger); }
+dialog label.tick { display: flex; gap: 6px; align-items: baseline; }
+.related dialog label.tick input { width: auto; flex: none; }
+/* The Worldbuilding nudge: a strip across the bottom of the work area, with
+   one line scrolling slowly right to left every 30 seconds, over everything.
+   A click anywhere on it goes to the Desk. */
+.world-nudge {
+  position: fixed; left: var(--tab-room); right: calc(var(--tab-room) + 17px); bottom: 0; height: 26px;
+  overflow: hidden; z-index: 1000; cursor: pointer;
+  background: var(--bg); border-top: 1px solid color-mix(in srgb, var(--teal) 40%, transparent);
+}
+.world-nudge-text {
+  position: absolute; left: 0; top: 3px; white-space: nowrap;
+  font-size: 14px; color: var(--teal);
+  animation: world-nudge-scroll 30s linear infinite;
+}
+@keyframes world-nudge-scroll {
+  0% { transform: translateX(calc(100vw - 61px)); }
+  80%, 100% { transform: translateX(-100%); }
+}
+.world-nudge-close {
+  position: absolute; right: 4px; top: 2px; width: 22px; height: 22px; padding: 0;
+  font-size: 14px; line-height: 1; color: var(--teal); background: var(--bg);
+  border: 1px solid color-mix(in srgb, var(--teal) 40%, transparent); border-radius: 50%; cursor: pointer;
+}
+.world-nudge-close:hover { border-color: var(--teal); }
+/* The buttons above the article list, side by side. */
+/* They stack when the list is too narrow for both. */
+.list-actions { display: flex; flex-wrap: wrap; column-gap: 6px; }
+.list-actions .new { width: auto; flex: 1 1 90px; }
+/* Small headings in the article list. */
+.list-label,
+.category-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  margin-top: 8px;
+  padding: 4px 8px;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  opacity: 0.65;
+}
+.category-head {
+  background: none;
+  border: 0;
+  border-radius: 4px;
+  color: inherit;
+  text-align: left;
+}
+.category-head:hover { opacity: 1; }
+.category-head .caret { width: 10px; }
+.category-head .name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.category-head .count { margin-left: auto; font-weight: 400; }
+/* User-made categories: each level sits a little further in. */
+.category > .category-head { padding-left: calc(8px + var(--depth, 0) * 14px); text-transform: none; letter-spacing: 0; font-size: 13px; }
+.category .item { padding-left: calc(24px + var(--depth, 0) * 14px); }
+.category-head.drop-here {
+  opacity: 1;
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+  outline: 1px dashed var(--accent);
+}
+/* The Gallery category shown. */
+.category-head.on {
+  opacity: 1;
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+}
+.gallery-cats .caret { cursor: default; }
+/* Naming a category: a box where its heading was, with × to delete it. */
+.category-rename {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 8px;
+  padding-left: calc(8px + var(--depth, 0) * 14px);
+}
+.category-rename input { flex: 1; min-width: 0; font: inherit; font-size: 13px; padding: 2px 4px; }
+.category-rename .category-delete { padding: 0 6px; line-height: 1.4; }
+/* While dragging in the article list: no text selection, and a label that
+   follows the mouse. */
+.article-list.dragging { user-select: none; cursor: grabbing; }
+.list-drag-ghost {
+  position: fixed;
+  z-index: 50;
+  pointer-events: none;
+  max-width: 220px;
+  padding: 4px 8px;
+  border-radius: 4px;
+  background: var(--bg);
+  border: 1px solid var(--accent);
+  box-shadow: 0 2px 6px #0004;
+  font-size: 13px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* The Category drop-down at the top of an article. */
+.details label.category-pick select { justify-self: start; }
+/* Tick boxes while choosing articles to delete. */
+.item.picking input { margin: 0 6px 0 0; vertical-align: middle; pointer-events: none; }
+/* The Articles search bar, at the right end of the article toolbar. */
+.art-find { position: relative; }
+.art-find input {
+  width: 210px;
+  padding: 2px 8px;
+  border: 1px solid #888a;
+  border-radius: 4px;
+  background: var(--bg);
+  font: inherit;
+}
+.art-find input:focus { border-color: var(--accent); outline: none; box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 27%, transparent); }
+.art-find-list {
+  position: absolute;
+  z-index: 10;
+  top: calc(100% + 4px);
+  right: 0;
+  width: 340px;
+  max-height: 60vh;
+  overflow-y: auto;
+  margin: 0;
+  padding: 4px 0;
+  list-style: none;
+  border: 1px solid #888a;
+  border-radius: 6px;
+  background: var(--bg);
+  box-shadow: 0 4px 14px #0004;
+  font-size: 13px;
+  text-align: left;
+}
+.art-find-list li { display: flex; flex-wrap: wrap; gap: 0 8px; padding: 4px 10px; cursor: pointer; }
+.art-find-list li.chosen { background: color-mix(in srgb, var(--accent) 13%, transparent); }
+.art-find-list li.art-find-none { cursor: default; opacity: 0.7; }
+.art-find-title { flex: 1; min-width: 0; font-weight: 600; }
+.art-find-type { opacity: 0.7; white-space: nowrap; }
+.art-find-note { flex-basis: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; opacity: 0.85; }
+.art-find-list mark { background: var(--find); color: inherit; border-radius: 2px; }
+/* Day notes: a dot on days that have one; the picked day's notes under the grid. */
+button.mv-day.mv-noted, button.mv-xday.mv-noted { position: relative; }
+.mv-noted::after {
+  content: "";
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.mv-xday.mv-noted { padding-right: 16px; }
+.dn { display: flex; flex-direction: column; gap: 10px; margin: 8px 0 0; }
+.dn-note textarea {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 6px 8px;
+  border: 1px solid #8886;
+  border-radius: 4px;
+  background: var(--bg);
+  color: inherit;
+  font: inherit;
+}
+.dn-note textarea:focus { border-color: var(--accent); outline: none; }
+.dn-repeat { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin-top: 4px; font-size: 13px; }
+.dn-repeat label { display: flex; align-items: center; gap: 4px; }
+.dn-year { display: inline-flex; align-items: center; gap: 6px; }
+.dn-year select, .dn-year input { font: inherit; padding: 1px 4px; border: 1px solid #8886; border-radius: 4px; }
+.dn-year input { width: 7em; }
+.cal-today .cal-find { margin-left: auto; align-self: center; }
+
+/* The Project search page. The search box is at the top right, as in every module. */
+.psearch { margin-left: calc(var(--panel-reach) - var(--tab-room)); }
+.ps-top { display: flex; align-items: center; gap: 12px; margin: 6px 0 14px; }
+.ps-top h1 { margin: 0; font-size: 22px; flex: 1; }
+.ps-find input { width: 320px; }
+.ps-hint { opacity: 0.7; }
+.ps-modules { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; max-width: 360px; }
+.ps-modules button, .ps-results button {
+  display: flex; align-items: baseline; gap: 10px; width: 100%;
+  padding: 8px 12px; border: 1px solid #8886; border-radius: 6px;
+  background: none; color: inherit; font: inherit; text-align: left; cursor: pointer;
+}
+.ps-modules button { justify-content: space-between; }
+.ps-modules button:hover, .ps-results button:hover { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.ps-count { opacity: 0.7; }
+.ps-bar { display: flex; align-items: center; gap: 14px; margin-bottom: 10px; }
+.ps-results { max-width: 760px; list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.ps-results button { flex-wrap: wrap; }
+.ps-title { font-weight: 600; }
+.ps-where { opacity: 0.7; font-size: 13px; }
+.ps-snippet { flex-basis: 100%; font-size: 13px; opacity: 0.9; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.psearch mark { background: var(--find); color: inherit; border-radius: 2px; }
+/* Experimental Articles: the Start/End label pair and the Notes heading. */
+.pair-pick { font: inherit; font-size: 13px; }
+.pair-label { padding: 2px 0; }
+.pair-own { display: inline-flex; gap: 4px; }
+.pair-own input { width: 8ch; font: inherit; }
+.notes-head { margin: 12px 0 4px; font-size: inherit; }
+.date-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.to-timeline { font-size: 13px; }
+.key-date { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.key-date > input { font: inherit; min-width: 16ch; }
+.key-events li.key-date { flex-wrap: nowrap; align-items: baseline; margin-bottom: 2px; }
+.key-events li.key-date > input {
+  width: auto;
+  flex: 1;
+  min-width: 12ch;
+  padding: 2px 6px;
+  border: 1px solid #8886;
+  border-radius: 4px;
+}
+.related .create-event { margin-top: 4px; }
+.key-events .date-entry { flex: none; }
+.key-date-menu { position: relative; display: inline-block; margin-left: 8px; }
+.key-date-list { position: absolute; top: 100%; left: 0; z-index: 20; display: flex; flex-direction: column; min-width: 150px; padding: 4px; background: var(--bg); border: 1px solid #8886; border-radius: 4px; }
+.key-date-list button { text-align: left; padding: 4px 8px; background: none; border: 0; border-radius: 4px; color: inherit; }
+.key-date-list button:hover { background: #8883; }
+/* The Trash page: everything in the Trash, by the module it came from. */
+.trash-head { display: flex; align-items: center; gap: 14px; margin-bottom: 8px; }
+.trash-head h2 { margin: 0; font-size: 16px; }
+.trash-group { max-width: 720px; margin-bottom: 18px; }
+.trash-group h3 { margin: 0 0 4px; padding-bottom: 4px; font-size: 14px; border-bottom: 1px solid var(--accent); }
+.trash-group h3 .count { font-weight: 400; opacity: 0.7; }
+.trash-group ul { list-style: none; margin: 0; padding: 0; }
+.trash-group h3, .trash-group li { display: flex; align-items: center; gap: 6px; }
+.trash-group h3 input, .trash-group li > input { margin: 0 0 0 8px; accent-color: var(--accent); flex-shrink: 0; }
+.trash-group li .item { flex: 1; min-width: 0; }
+.trash-group li.ticked .item { background: color-mix(in srgb, var(--accent) 16%, transparent); }
+.trash-group .item:hover { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.trash-where, .trash-when { flex-shrink: 0; font-size: 12px; opacity: 0.65; }
+.trash-where { margin-left: auto; }
+.trash-group .label + .trash-when { margin-left: auto; }
+.trash-when { min-width: 90px; text-align: right; }
+/* The Summary hover preview, on links to articles. */
+.summary-preview {
+  position: fixed;
+  z-index: 1000;
+  /* It's a popover (to sit over dialogs): undo the browser's centring. */
+  inset: auto;
+  margin: 0;
+  overflow: hidden;
+  max-width: 320px;
+  padding: 6px 10px;
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid #8884;
+  border-left: 3px solid var(--accent);
+  border-radius: 4px;
+  box-shadow: 0 2px 8px #0003;
+  pointer-events: none;
+  font-size: 0.9em;
+}
+.summary-preview p {
+  margin: 2px 0 0;
+  white-space: pre-wrap;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 6;
+  overflow: hidden;
+}
+/* The New article button and its templates arrow. */
+.new-split { display: flex; gap: 0; padding: 0; }
+.new-split > button { padding: 6px; }
+.new-split > button:first-child { flex: 1; border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.new-split > .new-more { width: 28px; padding: 6px 0; border-left: 0; border-top-left-radius: 0; border-bottom-left-radius: 0; }
+.tpl-menu { min-width: 220px; max-width: 320px; }
+.tpl-menu .tpl-row { display: flex; align-items: center; gap: 2px; }
+.desk-menu .tpl-row .tpl-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; }
+.desk-menu .tpl-row .tpl-star, .desk-menu .tpl-row .tpl-tool { width: auto; flex: none; padding: 4px 6px; opacity: 0.6; }
+.desk-menu .tpl-row .tpl-star.on { opacity: 1; color: var(--accent); }
+.desk-menu .tpl-row .tpl-star:hover, .desk-menu .tpl-row .tpl-tool:hover { opacity: 1; }
+/* Calendars: the day panel, in the column beside the month. */
+.calendars.viewing { grid-template-columns: calc(var(--panel-reach) - 32px - var(--tab-room)) minmax(0, 560px) minmax(240px, 480px); }
+.cal-day { padding-top: 70px; }
+.cal-day-in { padding: 10px 14px; border-left: 1px solid #8884; }
+.cal-day-in h3 { margin: 0 0 2px; font-size: 17px; }
+.cal-day-in h4 { margin: 14px 0 4px; font-size: 13px; text-transform: uppercase; letter-spacing: 0.05em; opacity: 0.7; }
+.cal-day-in .mv-pick { margin: 2px 0 8px; }
+.cal-day-facts { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; margin: 6px 0 0; font-size: 13px; }
+.cal-day-facts dt { opacity: 0.7; }
+.cal-day-facts dd { margin: 0; }
+.cal-day-list { margin: 0; padding: 0; list-style: none; font-size: 14px; }
+.cal-day-list li { margin: 2px 0; }
+.cal-day-also { font-size: 12px; }
+.cal-day-in .dn { margin-top: 4px; }
+/* A field you made that links to an article, and its offers while typing. */
+.field-link { display: flex; align-items: center; gap: 4px; min-height: 24px; }
+.field-linkable .choose { margin-top: 2px; }
+.field-backlinks { list-style: none; margin: 4px 0 0; padding: 0; }
+.field-backlinks small { opacity: 0.7; }

@@ -1,0 +1,92 @@
+/* The Help panel, on the right edge. Tucked away, only its tab shows. */
+.help-panel {
+  --tab: 32px;
+  /* Elsewhere it is wider than the Scratchpad, as reading needs room. */
+  --width: max(300px, calc(var(--desk-right) - 8px - var(--tab)));
+  --bar: 17px;
+  position: fixed;
+  top: 40px;
+  bottom: 0;
+  right: var(--bar);
+  /* Over the Scratchpad (20). */
+  z-index: 21;
+  width: var(--width);
+  transform: translateX(100%);
+  transition: transform 0.2s ease-out;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+}
+.help-panel.open { transform: none; }
+.help-panel.no-bar:not(.open) { transform: translateX(calc(100% + var(--bar))); }
+.help-panel > * { pointer-events: auto; }
+.help-panel:not(.open) > .help-inner { pointer-events: none; visibility: hidden; transition: visibility 0s 0.2s; }
+/* On the Desk it reaches only to the page: the right margin, and never further. */
+.help-panel.on-desk { --width: max(0px, calc(var(--desk-right) - 8px - var(--tab))); }
+.help-inner {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1;
+  overflow: hidden;
+  background: var(--bg);
+  border-left: 1px solid #8884;
+}
+.help-head {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  padding: 6px 8px;
+  border-bottom: 1px solid #8883;
+}
+.help-head select { flex: 1; min-width: 0; margin: 0; font: inherit; font-size: 13px; }
+.help-close { padding: 0 8px; font-size: 18px; line-height: 22px; }
+.help-body { flex: 1; overflow-y: auto; padding: 4px 12px 24px; font-size: 14px; line-height: 1.45; }
+.help-body h2 { margin: 12px 0 6px; font-size: 18px; }
+.help-body h3 { margin: 14px 0 4px; font-size: 13px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--accent); }
+.help-body p { margin: 4px 0; }
+.help-body ul { margin: 4px 0; padding-left: 18px; }
+.help-body li { margin-bottom: 4px; }
+.help-keys { width: 100%; border-collapse: collapse; font-size: 13px; }
+/* Key above its meaning, as the panel can be narrow. */
+.help-keys tr { display: block; padding: 4px 0; border-bottom: 1px solid #8882; }
+.help-keys th, .help-keys td { display: block; padding: 0 4px; text-align: left; }
+.help-keys th { font-weight: 600; }
+.help-more { margin-top: 18px; font-size: 13px; }
+.help-more .link { background: none; border: none; padding: 0; color: var(--accent); text-decoration: underline; cursor: pointer; font: inherit; }
+.help-tour { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 22%, transparent); padding: 4px 10px; }
+/* The tab rides on the panel's left edge, above the Scratchpad's. */
+.help-tab {
+  position: absolute;
+  top: calc(50% - 120px);
+  transform: translateY(-50%);
+  right: 100%;
+  width: var(--tab);
+  padding: 16px 0;
+  writing-mode: vertical-rl;
+  font-size: 14px;
+  background: var(--bg);
+  color: inherit;
+  border: 1px solid #8886;
+  border-right: 0;
+  border-radius: 6px 0 0 6px;
+  opacity: 0.45;
+}
+.help-tab:hover, .help-tab:focus-visible, .help-panel.open .help-tab { opacity: 1; }
+/* Contact and feedback page. */
+.contact-kinds { display: flex; gap: 14px; flex-wrap: wrap; margin: 10px 0 6px; }
+.contact-kinds label { display: flex; align-items: center; gap: 4px; }
+.contact-field { display: flex; flex-direction: column; gap: 2px; margin: 8px 0; font-size: 13px; }
+.contact-field input, .contact-field textarea { font: inherit; font-size: 14px; width: 100%; box-sizing: border-box; margin: 0; padding: 4px 6px; border: 1px solid #8886; border-radius: 4px; background: var(--bg); color: inherit; }
+.contact-field input:focus, .contact-field textarea:focus { outline: none; border-color: var(--accent); }
+.contact-field textarea { resize: vertical; min-height: 90px; }
+.contact-details { display: flex; flex-direction: column; margin: 6px 0; font-size: 12px; opacity: 0.75; }
+.contact-details span:first-child, .contact-details span:last-child { font-style: italic; }
+.contact-buttons { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px !important; }
+.contact-note { padding: 6px 8px; border-left: 3px solid var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); font-size: 13px; }
+.contact-to { font-size: 13px; overflow-wrap: anywhere; }
+.contact .link { background: none; border: none; padding: 0; color: var(--accent); text-decoration: underline; cursor: pointer; font: inherit; }
+.contact .link:disabled { opacity: 0.5; cursor: default; }
+.contact-errors { display: flex; align-items: center; gap: 6px; margin: 8px 0 2px; font-size: 13px; }
+.contact-error-tools { font-size: 12px; margin: 2px 0 !important; }
+.contact-error-list { max-height: 160px; overflow-y: auto; margin: 4px 0 !important; padding: 4px 6px 4px 20px !important; font-size: 12px; border: 1px solid #8884; border-radius: 4px; overflow-wrap: anywhere; }

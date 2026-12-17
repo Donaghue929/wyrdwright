@@ -1,0 +1,389 @@
+/* Timelines: the list on the left, the chosen one filling the rest. */
+.timelines {
+  flex: 1;
+  min-height: 360px;
+  display: grid;
+  /* The list tucks under the open Feature Panel and its tab; the Timeline
+     starts past it. */
+  grid-template-columns: calc(var(--panel-reach) - 32px - var(--tab-room)) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  gap: 24px 30px;
+}
+.tl-list { display: flex; flex-direction: column; gap: 2px; min-height: 0; }
+.tl-list .new { margin: 8px 0 0; flex-shrink: 0; }
+/* The list scrolls between Rename and Delete, which sits at the bottom. */
+.tl-names { display: flex; flex-direction: column; gap: 2px; margin-top: 10px; min-height: 0; overflow-y: auto; }
+.tl-names .item { flex-shrink: 0; }
+.tl-list .tl-delete { margin-top: auto; flex-shrink: 0; }
+.tl-list .trash-link { position: static; }
+.tl-list .list-actions.tl-delete { padding-top: 12px; }
+.tl-list .list-actions.tl-delete .new { margin: 0; }
+.tl-going { margin: 0 0 8px; padding-left: 20px; max-height: 40vh; overflow-y: auto; }
+.tl-name { padding: 5px 7px; border: 1px solid #8888; border-radius: 4px; }
+.tl-view { display: flex; flex-direction: column; min-height: 0; }
+.tl-bar { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
+.tl-bar .tl-spacer { margin-right: auto; }
+/* Where the view is, in the corner above the dates. */
+.tl-where {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 110px;
+  padding: 0 6px;
+  overflow: hidden;
+  font-weight: 600;
+  font-size: 11px;
+  line-height: 13px;
+  display: flex;
+  align-items: center;
+}
+.tl-bar button { min-width: 32px; padding: 0 10px; }
+.tl-canvas {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  border: 1px solid #8886;
+  border-radius: 6px;
+  user-select: none;
+  font-size: 12px;
+}
+.tl-ruler { position: absolute; left: 0; top: 0; bottom: 0; width: 110px; border-right: 2px solid #888a; }
+/* Graduated lines: the longer the stretch of time, the stronger the line. */
+.tl-line { position: absolute; left: 0; right: 0; height: 0; border-top: 1px solid #8882; }
+.tl-line span {
+  position: absolute;
+  left: 6px;
+  top: 1px;
+  width: 100px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  line-height: 15px;
+}
+.tl-line.century { border-top: 3px solid #8888; font-weight: 700; }
+.tl-line.decade { border-top: 2px solid #8886; font-weight: 600; }
+.tl-line.year { border-top-color: #8885; }
+.tl-line.month { border-top-color: #8883; }
+.tl-line.month span { opacity: 0.75; }
+.tl-line.day, .tl-line.extra { border-top: 1px dotted #8883; }
+.tl-line.day span { opacity: 0.6; }
+.tl-line.extra span { color: var(--accent); }
+/* Where an Age begins: its name, to the right of the ruler. */
+.tl-age { position: absolute; left: 110px; right: 0; height: 0; border-top: 2px solid var(--accent); }
+.tl-age span { position: absolute; right: 10px; top: 2px; color: var(--accent); font-weight: 600; }
+/* Lost Ages and notes: a band across everything. */
+.tl-band {
+  position: absolute;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-block: 1px solid #8886;
+  background: var(--bg);
+  font-style: italic;
+  opacity: 0.8;
+}
+.tl-band.lost {
+  background: repeating-linear-gradient(135deg, #8883 0 8px, #8881 8px 16px), var(--bg);
+  font-size: 14px;
+}/* Events: a dot on the ruler, and a Card whose top edge is the date. */
+.tl-dot {
+  position: absolute;
+  left: 105px;
+  width: 9px;
+  height: 9px;
+  margin-top: -4px;
+  border-radius: 50%;
+  background: var(--accent);
+  pointer-events: none;
+}
+.tl-card {
+  position: absolute;
+  box-sizing: border-box;
+  min-height: 0;
+  overflow: hidden;
+  padding: 3px 8px;
+  border: 1px solid #888a;
+  border-top: 2px solid var(--tint, var(--accent));
+  border-radius: 0 0 6px 6px;
+  /* Its colour washed over the usual background. */
+  background: linear-gradient(var(--wash, transparent), var(--wash, transparent)), var(--card);
+}
+.tl-card strong, .tl-card small { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.tl-card small { opacity: 0.7; }
+/* A Card with an end is as long as the Event, a blue edge down its left. */
+.tl-card.long { border-left: 3px solid var(--tint, var(--accent)); padding-left: 6px; }
+/* Cut off by the top or bottom of the screen. */
+.tl-card.cut-top { border-top: 1px dashed #888a; border-radius: 0 0 6px 6px; }
+.tl-card.cut-bottom { border-bottom: none; border-radius: 0; }
+/* Its end is past what is drawn. */
+.tl-card.unended { border-bottom: 2px dashed var(--tint, var(--accent)); }
+/* Slid down to show a header beneath: its true date is the dot on the ruler. */
+.tl-card.nudged { border-top-style: dashed; }
+.tl-card:hover { box-shadow: 0 2px 8px #0003; }
+/* The guide back to the ruler. */
+.tl-guide {
+  position: absolute;
+  left: 110px;
+  z-index: 1;
+  height: 0;
+  border-top: 1px dashed var(--accent);
+  pointer-events: none;
+}
+/* The New Event box. */
+dialog.tl-new { width: 560px; max-width: calc(100vw - 32px); }
+.tl-new .tl-title {
+  width: 100%;
+  margin-bottom: 12px;
+  padding: 4px 8px;
+  border: 1px solid #8886;
+  border-radius: 4px;
+}
+.tl-dates { display: grid; grid-template-columns: 110px minmax(0, 1fr); align-items: baseline; gap: 10px; }
+.tl-dates label { display: block; margin-top: 4px; }
+.tl-card { cursor: pointer; }
+.tl-card.selected { border-color: var(--tint, var(--accent)); }
+/* Selected (single click): ringed in its colour. */
+.tl-card.selected { outline: 2px solid var(--tint, var(--accent)); outline-offset: 1px; }
+/* An open Card: everything about one Event, edited in place. */
+.tl-open {
+  position: absolute;
+  z-index: 3;
+  width: 440px;
+  max-width: calc(100% - 140px);
+  overflow-y: auto;
+  padding: 8px 10px;
+  border: 1px solid #888a;
+  border-top: 2px solid var(--accent);
+  border-radius: 0 0 6px 6px;
+  background: var(--bg);
+  box-shadow: 0 4px 14px #0004;
+  user-select: text;
+  font-size: 13px;
+}
+.tl-open .tl-title {
+  width: 100%;
+  margin-bottom: 10px;
+  padding: 4px 8px;
+  border: 1px solid #8886;
+  border-radius: 4px;
+  font-weight: 600;
+}
+.tl-open .tl-dates { grid-template-columns: 50px minmax(0, 1fr); gap: 8px; }
+.tl-open .choices { margin-top: 8px; }
+/* The open Card's linked articles. */
+.tl-open .tl-links { margin: 10px 0 0; padding-bottom: 0; border-bottom: none; }
+.tl-links h3 { margin: 0 0 4px; font-size: inherit; }
+.tl-links input { padding: 3px 6px; border: 1px solid #8886; border-radius: 4px; }
+/* Columns: pinned ones beside the ruler, the rest scrolling sideways. */
+.tl-clip { position: absolute; top: 0; bottom: 0; overflow: hidden; }
+.tl-clip.loose { right: 0; z-index: 0; }
+.tl-canvas .tl-clip.pins { box-shadow: 2px 0 0 #888a; z-index: 1; }
+.tl-heads {
+  position: relative;
+  flex-shrink: 0;
+  height: 28px;
+  border: 1px solid transparent;
+  border-bottom: none;
+  font-size: 12px;
+}
+.tl-head {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0 6px 0 10px;
+  box-sizing: border-box;
+  border-bottom: 1px solid #8886;
+}
+.tl-head span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-weight: 600;
+}
+.tl-head input { flex: 1; min-width: 0; padding: 2px 4px; border: 1px solid #8886; border-radius: 4px; }
+.tl-head .remove { align-self: center; }
+.tl-head .pin { padding: 0 4px; background: none; border: 0; opacity: 0.4; filter: grayscale(1); }
+.tl-head .pin:hover, .tl-head .pin.on { opacity: 1; filter: none; }
+.tl-head .pin.off, .tl-head .pin.off:hover { opacity: 0.15; cursor: not-allowed; }
+/* Drag a column's right edge to resize it. */
+.tl-grip { position: absolute; right: 0; top: 0; bottom: 0; width: 6px; cursor: col-resize; }
+.tl-divider { position: absolute; top: 0; bottom: 0; width: 8px; cursor: col-resize; }
+.tl-divider::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  border-left: 1px solid #8884;
+}
+.tl-divider:hover::after { border-left-color: var(--accent); }
+.tl-add { position: absolute; top: 3px; padding: 1px 8px; white-space: nowrap; }
+.tl-going { max-height: 180px; overflow-y: auto; margin: 0 0 8px; padding-left: 20px; }
+.tl-move { display: block; margin: 0 0 8px; }
+/* A Card's own text and picture. */
+.tl-note { margin: 3px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 15px; }
+/* As wide as the Card allows, or its own size if smaller; never cropped or stretched. */
+.tl-pic img { display: block; max-width: 100%; height: auto; margin: 4px auto 0; }
+.tl-pic .missing { display: block; margin-top: 4px; opacity: 0.7; font-style: italic; }
+/* The open Card's box for them. */
+.tl-face { display: grid; grid-template-columns: minmax(0, 1fr) 130px; gap: 10px; margin-top: 10px; }
+.tl-face textarea {
+  display: block;
+  width: 100%;
+  min-height: 70px;
+  margin-top: 2px;
+  padding: 4px 8px;
+  border: 1px solid #8886;
+  border-radius: 4px;
+  resize: vertical;
+  font: inherit;
+}
+.tl-face-pic { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; }
+.tl-face-pic .tl-pic img { max-height: 90px; margin: 0; }
+/* An open Card, to read. */
+.tl-read h3 { margin: 0 0 4px; font-size: 15px; }
+.tl-read .tl-when { margin: 0 0 2px; opacity: 0.8; }
+.tl-read .tl-note { margin-top: 8px; font-size: 13px; line-height: 18px; }
+.tl-read .tl-pic img { margin-top: 8px; }
+/* A tall picture: on the left, the words beside it. */
+.tl-read.tl-tall .tl-pic { float: left; width: 42%; margin: 0 12px 6px 0; }
+.tl-read.tl-tall .tl-pic img { margin-top: 0; max-height: 70vh; }
+.tl-read.tl-tall .tl-links, .tl-read.tl-tall .choices { clear: none; }
+.tl-read .tl-links ul { margin: 0; padding-left: 0; list-style: none; }
+.tl-read .tl-links li { display: flex; align-items: baseline; gap: 6px; }
+/* Dragging: the middle of a Card moves it; its top and bottom edges change its start and end. */
+.tl-card { cursor: grab; }
+.tl-card.dragged { cursor: grabbing; box-shadow: 0 4px 14px #0004; opacity: 0.9; }
+.tl-edge { position: absolute; left: 0; right: 0; height: 7px; cursor: ns-resize; z-index: 1; }
+.tl-edge.top { top: 0; }
+.tl-edge.bottom { bottom: 0; }
+.tl-edge:hover { background: color-mix(in srgb, var(--accent) 33%, transparent); }
+.tl-drag-label {
+  position: absolute;
+  z-index: 5;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: var(--accent);
+  color: white;
+  white-space: nowrap;
+  pointer-events: none;
+}
+/* Links between Events: arrows show for the Card under the mouse and the open one. */
+.tl-arrows { position: absolute; left: 0; top: 0; z-index: 0; pointer-events: none; overflow: visible; }
+.tl-arrows.front { z-index: 2; }
+/* A wider, unseen line to make a link easy to hover. */
+.tl-arrows path.hit { stroke: transparent; stroke-width: 10; pointer-events: stroke; }
+/* Black on a light screen (white if Windows is in dark mode, so they stay visible). */
+.tl-arrows path { fill: none; stroke: var(--text); stroke-width: 1.5; }
+.tl-arrows marker path { fill: var(--text); stroke: none; }
+.tl-arrow-label {
+  position: absolute;
+  z-index: 0;
+  transform: translate(-50%, -50%);
+  padding: 0 5px;
+  border: 1px solid var(--text);
+  border-radius: 8px;
+  background: var(--bg);
+  white-space: nowrap;
+}
+.tl-arrow-label.front { z-index: 2; }
+.tl-link-count { color: var(--green); }
+.tl-picking .tl-card { cursor: crosshair; }
+.tl-picking-note { padding: 2px 8px; border-radius: 4px; background: color-mix(in srgb, var(--green) 20%, transparent); }
+.tl-picking-note button { margin-left: 6px; }
+.tl-relations ul { margin: 0; padding-left: 0; list-style: none; }
+.tl-relations li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; margin-bottom: 3px; }
+.tl-label-pick { display: inline-flex; gap: 4px; }
+.tl-label-pick input { width: 130px; }
+dialog.tl-relate { width: 520px; max-width: calc(100vw - 32px); }
+.tl-relate-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; }
+
+.tl-arrows path { stroke-width: 2; }
+/* Links lie beneath the Cards: the columns let the mouse through to them. */
+.tl-canvas .tl-clip { pointer-events: none; }
+.tl-canvas .tl-clip > * { pointer-events: auto; }
+/* Outside a spotlit chain: faded, but still there to click. */
+.tl-card.muted { opacity: 0.3; }
+.tl-card.muted:hover { opacity: 0.7; }
+.tl-show { margin-top: 6px; }
+.tl-show label { display: block; }
+dialog.tl-relate label { display: block; margin-top: 6px; }
+/* The open Card's colour choice. */
+.tl-colours { display: flex; gap: 6px; }
+.tl-colours button { width: 20px; height: 20px; min-width: 0; padding: 0; border: 2px solid transparent; border-radius: 50%; }
+.tl-colours button.on { border-color: var(--text); box-shadow: 0 0 0 2px var(--bg) inset; }
+.tl-colours button.plain { background: var(--bg); border-color: var(--accent); }
+.tl-colours button.plain.on { outline: 2px solid var(--text); outline-offset: 1px; }
+/* The handle on a hovered Card's right edge: drag it to another Card to link them. */
+.tl-link-handle {
+  position: absolute;
+  z-index: 2;
+  right: 3px;
+  top: 12px;
+  width: 12px;
+  height: 12px;
+  box-sizing: border-box;
+  border: 2px solid var(--green);
+  border-radius: 50%;
+  background: var(--bg);
+  cursor: crosshair;
+}
+.tl-link-handle:hover { background: var(--green); }
+.tl-drawing path { stroke-dasharray: 5 4; }
+.tl-all-links { white-space: nowrap; }
+/* A bundle: several Events too close together to show one by one. Click to zoom in. */
+.tl-card.tl-bundle {
+  cursor: zoom-in;
+  border-top-color: #888;
+  box-shadow: 3px 3px 0 -1px var(--card), 3px 3px 0 0 #888a;
+}
+.tl-card.tl-bundle:hover { box-shadow: 3px 3px 0 -1px var(--card), 3px 3px 0 0 #888a, 0 2px 8px #0003; }
+/* Search: a bar in the top strip; matches drop down beneath it. */
+.tl-find { position: relative; }
+.tl-find input {
+  width: 210px;
+  padding: 2px 8px;
+  border: 1px solid #888a;
+  border-radius: 4px;
+  background: var(--bg);
+}
+.tl-find input:focus { border-color: var(--accent); outline: none; box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 27%, transparent); }
+.tl-find-list {
+  position: absolute;
+  z-index: 10;
+  top: calc(100% + 4px);
+  right: 0;
+  width: 340px;
+  max-height: 60vh;
+  overflow-y: auto;
+  margin: 0;
+  padding: 4px 0;
+  list-style: none;
+  border: 1px solid #888a;
+  border-radius: 6px;
+  background: var(--bg);
+  box-shadow: 0 4px 14px #0004;
+  font-size: 13px;
+}
+.tl-find-list li { display: flex; flex-wrap: wrap; gap: 0 8px; padding: 4px 10px; cursor: pointer; }
+.tl-find-list li.chosen { background: color-mix(in srgb, var(--accent) 13%, transparent); }
+.tl-find-list li.tl-find-none { cursor: default; opacity: 0.7; }
+.tl-find-title { flex: 1; min-width: 0; font-weight: 600; }
+.tl-find-date { opacity: 0.7; white-space: nowrap; }
+.tl-find-note { flex-basis: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; opacity: 0.85; }
+.tl-find-list mark { background: var(--find); color: inherit; border-radius: 2px; }
+/* An Event just picked from the search list glows for a moment. */
+.tl-open.tl-found { animation: tl-found 1.6s ease-out 5; }
+@keyframes tl-found {
+  0% { box-shadow: 0 0 0 4px var(--tint, var(--accent)), 0 4px 14px #0004; }
+  100% { box-shadow: 0 0 0 4px transparent, 0 4px 14px #0004; }
+}
