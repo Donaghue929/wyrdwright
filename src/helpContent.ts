@@ -62,7 +62,7 @@ export const HELP_TOPICS: HelpTopic[] = [
     how: [
       "Press **New article**. Only the title is needed. The ▾ beside it chooses a template.",
       "Type into any field and a list of matching articles appears to pick from. If you pick none, you can create an article for the name you typed.",
-      "**Edit layout** lets you move fields about, add sections and columns, and save the result as a template.",
+      "**Edit layout** lets you add and move fields, add sections and columns, switch to another template (Change template) and save the result as a template.",
       "**Connections** shows what links to this article. **Appears in** lists the places on the Writer's Desk where this article's name is written. Click one to jump there.",
       "Hover over a link to see the article's Summary.",
       "Your own categories organise the list on the left.",

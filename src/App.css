@@ -1252,6 +1252,7 @@ button.mv-day.mv-noted, button.mv-xday.mv-noted { position: relative; }
 /* Experimental Articles: the Start/End label pair and the Notes heading. */
 .pair-pick { font: inherit; font-size: 13px; }
 .pair-label { padding: 2px 0; }
+.pair-stack { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
 .pair-own { display: inline-flex; gap: 4px; }
 .pair-own input { width: 8ch; font: inherit; }
 .notes-head { margin: 12px 0 4px; font-size: inherit; }

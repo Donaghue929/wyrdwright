@@ -713,23 +713,29 @@ const tidiesTags = (value: string, apply: (tidy: string) => void) => ({
 const USER_NOTE = "A field you created, not one of Wyrdwright's defaults.";
 
 // Shown when the mouse rests on the Known as field.
-// Experimental: the label of Start (a drop-down of pairs), End or Age.
+// Experimental: the label of Start, End or Age. The drop-down of pairs sits
+// under the End's label ("menu"), or under Start's while End is hidden.
 function PairLabel({
   field,
   pair,
   readOnly,
+  menu,
   onPair,
 }: {
   field: Field;
   pair: string[];
   readOnly: boolean;
+  menu: boolean;
   onPair: (pair: string) => void;
 }) {
-  if (field.suggestion === "Died") return <span className="pair-label">{pair[1]}</span>;
   if (field.suggestion === "Age")
     return <span className="pair-label">{pair[0] === "Born" ? "Age" : "Length"}</span>;
+  const label = <span className="pair-label">{field.suggestion === "Died" ? pair[1] : pair[0]}</span>;
+  if (!menu) return label;
   const joined = pair.join("/");
   return (
+    <span className="pair-stack">
+    {label}
     <select
       className="pair-pick"
       aria-label="Date labels"
@@ -744,6 +750,7 @@ function PairLabel({
         </option>
       ))}
     </select>
+    </span>
   );
 }
 
@@ -855,6 +862,86 @@ function KeyDateMenu({
         </span>
       )}
     </span>
+  );
+}
+
+// Edit layout's Change template button: a menu of Blank and your templates.
+// Picking one gives the open Article that template's layout.
+function ChangeTemplateButton({
+  templates,
+  onPick,
+}: {
+  templates: ArticleTemplate[];
+  onPick: (template: ArticleTemplate | null) => void; // null means Blank
+}) {
+  const [at, setAt] = useState<{ left: number; top: number } | null>(null);
+  const box = useRef<HTMLButtonElement>(null);
+  const menu = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!at) return;
+    const away = (e: PointerEvent) => {
+      const t = e.target as Node;
+      if (!box.current?.contains(t) && !menu.current?.contains(t)) setAt(null);
+    };
+    const esc = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.stopPropagation();
+      setAt(null);
+    };
+    const shut = () => setAt(null);
+    document.addEventListener("pointerdown", away);
+    document.addEventListener("keydown", esc, true);
+    window.addEventListener("resize", shut);
+    return () => {
+      document.removeEventListener("pointerdown", away);
+      document.removeEventListener("keydown", esc, true);
+      window.removeEventListener("resize", shut);
+    };
+  }, [at]);
+  const pick = (t: ArticleTemplate | null) => {
+    setAt(null);
+    onPick(t);
+  };
+  return (
+    <>
+      <button
+        ref={box}
+        aria-expanded={!!at}
+        title="Give this article the layout of one of your templates"
+        onClick={(e) => {
+          if (at) return setAt(null);
+          const r = e.currentTarget.getBoundingClientRect();
+          setAt({ left: r.left, top: r.bottom + 2 });
+        }}
+      >
+        Change template {"\u25BE"}
+      </button>
+      {at && (
+        <div
+          className="desk-menu tpl-menu"
+          role="menu"
+          ref={menu}
+          style={{ left: at.left, top: at.top }}
+        >
+          <div className="tpl-row">
+            <button role="menuitem" className="tpl-name" onClick={() => pick(null)}>
+              Blank
+            </button>
+          </div>
+          {templates.length > 0 && <hr />}
+          {templates.map((t) => (
+            <div className="tpl-row" key={t.id}>
+              <button role="menuitem" className="tpl-name" onClick={() => pick(t)}>
+                {t.name}
+              </button>
+            </div>
+          ))}
+          {templates.length === 0 && (
+            <p>Save one with Save as template, in Edit layout.</p>
+          )}
+        </div>
+      )}
+    </>
   );
 }
 
@@ -5291,6 +5378,9 @@ export default function App() {
   const [original, setOriginal] = useState<{
     layout: Layout;
     fields: Field[];
+    // The saved fields and layout from just before the first Change template,
+    // so discarding brings back fields it took away.
+    before?: { fields: string | null; layout: string | null };
   } | null>(null);
   // The field being dragged, and the order it would be dropped in.
   const [drag, setDrag] = useState<{ key: string; fields: Field[] } | null>(
@@ -7632,6 +7722,91 @@ export default function App() {
     return { fields, layout: { sections, gone: layout.gone } };
   }
 
+  // Gives an Article another template's layout. A field with the same name
+  // keeps its text and moves to the template's place; the template's other
+  // fields come in empty. Fields the template lacks go if empty; ones with
+  // something in them move to a "Not in template" section at the bottom.
+  function changeTemplate(article: Article, template: ArticleTemplate | null) {
+    setAdded(null);
+    if (original && !original.before) {
+      setOriginal({
+        ...original,
+        before: { fields: article.fields, layout: article.layout },
+      });
+    }
+    const wanted = template
+      ? workOutFields(JSON.stringify(template.fields), ARTICLE)
+      : suggestedFields(ARTICLE);
+    const base = template
+      ? template.layout
+      : { sections: [{ id: "first", name: "", divider: true }] };
+    const current = fieldsShown(article);
+    const used = new Set<string>();
+    const keys = new Set(current.map((f) => f.key));
+    const bornField = current.find((f) => f.suggestion === "Born");
+    const hasDates =
+      !!bornField?.pair ||
+      current.some(
+        (f) => (f.suggestion === "Born" || f.suggestion === "Died") && f.value.trim()
+      );
+    const filled = (f: Field) => {
+      if (f.suggestion === "Other names") return !!article.other_names.trim();
+      if (f.suggestion === "Tags") return !!article.tags.trim();
+      if (["Born", "Died", "Age"].includes(f.suggestion ?? "")) return hasDates;
+      if (f.suggestion === "Event") return true;
+      const side = sideOf(f);
+      if (side && entriesFor(family, article.id, side).length > 0) return true;
+      return !!f.value.trim() || !!f.date || !!f.link;
+    };
+    const result: Field[] = [];
+    for (const t of wanted) {
+      const match = current.find(
+        (f) =>
+          !used.has(f.key) &&
+          (t.suggestion !== null && isLocked(t)
+            ? f.suggestion === t.suggestion
+            : f.suggestion === t.suggestion && sameName(f.name, t.name))
+      ) ?? current.find(
+        (f) => !used.has(f.key) && !isLocked(f) && !isLocked(t) && sameName(f.name, t.name)
+      );
+      const place = { section: t.section, col: t.col, row: t.row };
+      if (match) {
+        used.add(match.key);
+        // A field the template deleted stays, if it has something in it.
+        if (t.removed && !filled(match)) result.push({ ...t, key: match.key, ...place });
+        else result.push({ ...match, removed: undefined, ...place });
+        continue;
+      }
+      const key = keys.has(t.key) ? crypto.randomUUID() : t.key;
+      keys.add(key);
+      result.push({ ...t, key, value: "", ...place });
+    }
+    const kept = current.filter((f) => !used.has(f.key) && filled(f));
+    // Fixed fields (dates, names, Events...) stay at the bottom of the last.
+    const last = base.sections[base.sections.length - 1].id;
+    for (const f of kept.filter(isLocked)) {
+      result.push({ ...f, section: last, col: 0, row: undefined });
+    }
+    const leftover = kept.filter((f) => !isLocked(f));
+    const sections = [...base.sections];
+    if (leftover.length > 0) {
+      const id = crypto.randomUUID();
+      sections.push({ id, name: "Not in template", divider: true });
+      for (const f of leftover) {
+        result.push({ ...f, section: id, col: 0, row: undefined });
+      }
+    }
+    // A field the template has no section for goes to the bottom of its last.
+    const known = (f: Field) => sections.some((s) => s.id === f.section);
+    const placed = result.map((f) =>
+      known(f) ? f : { ...f, section: last, row: undefined }
+    );
+    changeFields(article, pin(arrange(placed, sections), sections), false, {
+      sections,
+      gone: base.gone,
+    });
+  }
+
   // Saves the name being given: a new template (one with the same name is
   // replaced) or a new name for one.
   function finishTplNaming() {
@@ -8492,16 +8667,31 @@ export default function App() {
   // Puts sections and field positions back. What you've typed, added or deleted
   // stays that way; a field added while editing goes to the bottom.
   function discardLayout(article: Article) {
-    const { layout, fields } = original!;
+    setAdded(null);
+    const { layout, fields, before } = original!;
     const { sections } = layout;
-    const placed = fieldsShown(article).map((f) => {
+    // After Change template, the fields from before come back, with what's
+    // been typed in them since.
+    let now = article;
+    if (before) {
+      const latest = fieldsOf(article);
+      const back = before.fields
+        ? (JSON.parse(before.fields) as Field[]).map((f) => {
+            const was = latest.find((l) => l.key === f.key);
+            return was ? { ...f, value: was.value, date: was.date } : f;
+          })
+        : null;
+      now = { ...article, fields: back && JSON.stringify(back), layout: before.layout };
+      setOriginal({ layout, fields });
+    }
+    const placed = fieldsShown(now).map((f) => {
       const was = fields.find((old) => old.key === f.key);
       const { section, col, row } = was ?? {};
       return { ...f, section, col, row };
     });
-    changeFields(article, pin(arrange(placed, sections), sections), false, {
+    changeFields(now, pin(arrange(placed, sections), sections), false, {
       ...layout,
-      gone: layoutOf(article).gone,
+      gone: before ? layout.gone : layoutOf(article).gone,
     });
     setArranging(false);
   }
@@ -8553,12 +8743,17 @@ export default function App() {
     );
   }
 
-  function addField(article: Article) {
+  // At the bottom of the section whose Add field was pressed.
+  function addField(article: Article, section: string) {
     const key = crypto.randomUUID();
-    changeFields(article, [
-      ...fieldsShown(article),
-      { key, name: "New field", value: "", suggestion: null },
-    ]);
+    const { sections } = layoutOf(article);
+    const groups = arrange(fieldsShown(article), sections);
+    const at = Math.max(0, sections.findIndex((s) => s.id === section));
+    groups[at] = [
+      ...cells(groups[at], sections[at].columns),
+      { key, name: "New field", value: "", suggestion: null, col: 0 },
+    ];
+    changeFields(article, pin(groups, sections));
     setAdded(key);
   }
 
@@ -8603,13 +8798,21 @@ export default function App() {
         : [field("Born", { pair: choice }), field("Died"), field("Age")];
     if (choice !== "Event") setEndShown(true);
     openPicker(...added.filter((f) => f.suggestion !== "Age").map((f) => f.key));
-    changeFields(article, [...fieldsShown(article), ...added]);
+    // At the bottom of the first section, where the Key date button is.
+    const { sections } = layoutOf(article);
+    const groups = arrange(fieldsShown(article), sections);
+    groups[0] = [
+      ...cells(groups[0], sections[0].columns),
+      ...added.map((f) => ({ ...f, col: 0 })),
+    ];
+    changeFields(article, pin(groups, sections));
   }
 
   // Experimental: the Start date's label pair changes. Leaving Born / Died
   // takes the empty name and group fields away; coming back brings them.
-  function changePair(article: Article, key: string, pair: string) {
-    const fields = fieldsShown(article).map((f) => (f.key === key ? { ...f, pair } : f));
+  // The pair is kept on Born, whichever date's label the menu sits under.
+  function changePair(article: Article, pair: string) {
+    const fields = fieldsShown(article).map((f) => (f.suggestion === "Born" ? { ...f, pair } : f));
     changeFields(article, pair.startsWith("Born/") ? fields : withoutPersonFields(fields), true);
   }
 
@@ -12379,6 +12582,9 @@ export default function App() {
             <div className="head">
               <div className="toolbar">
                 {editing && (
+                  <ChangeTemplateButton templates={templates} onPick={(t) => changeTemplate(open, t)} />
+                )}
+                {editing && (
                   <button title="Save this layout as a template for new articles" onClick={() => setTplNaming({ name: "", from: open.id })}>
                     Save as template
                   </button>
@@ -12621,7 +12827,14 @@ export default function App() {
                               field={f}
                               pair={pairOf(fieldsOf(open))}
                               readOnly={inTrash}
-                              onPair={(pair) => changePair(open, f.key, pair)}
+                              menu={
+                                f.suggestion === "Died" ||
+                                (f.suggestion === "Born" &&
+                                  !fieldsShown(open).some(
+                                    (d) => d.suggestion === "Died" && !tucked(open, d)
+                                  ))
+                              }
+                              onPair={(pair) => changePair(open, pair)}
                             />
                           ) : (
                           <input
@@ -12642,6 +12855,8 @@ export default function App() {
                               changeField(open, f.key, { name: e.target.value })
                             }
                             onBlur={() => {
+                              // Named now: it isn't picked out again if it moves.
+                              if (f.key === added) setAdded(null);
                               if (!f.name.trim()) {
                                 changeField(open, f.key, {
                                   name: f.suggestion ?? "New field",
@@ -12885,12 +13100,15 @@ export default function App() {
                     );
                   })}
                         </div>
-                        {last && !inTrash && (
+                        {!inTrash && (
                           <>
-                            <button title="Add a new field to this article" onClick={() => addField(open)}>
-                              Add field
-                            </button>
-                            {open.type === "Experimental" && (
+                            {/* Only while editing the layout. */}
+                            {editing && (
+                              <button title="Add a new field to this section" onClick={() => addField(open, section.id)}>
+                                Add field
+                              </button>
+                            )}
+                            {i === 0 && open.type === "Experimental" && (
                               <KeyDateMenu
                                 pair={
                                   fieldsShown(open).some((f) => f.suggestion === "Born")
@@ -12900,7 +13118,7 @@ export default function App() {
                                 onPick={(choice) => addKeyDate(open, choice)}
                               />
                             )}
-                            {missing.length > 0 && (
+                            {i === 0 && missing.length > 0 && (
                               <button title="Bring back fields that were removed"
                                 className="restore"
                                 // Everything starts ticked.

@@ -174,7 +174,7 @@ export const TOURS: Tour[] = [
       {
         target: ".world-side .head [aria-pressed]",
         title: "Edit layout",
-        text: "**Edit layout** lets you move fields, add sections and columns, and save the result as a template.",
+        text: "**Edit layout** lets you add and move fields, add sections and columns, switch to another template and save the result as a template.",
       },
       {
         target: '.world-side .head input[title^="Search articles"]',
