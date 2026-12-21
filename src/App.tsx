@@ -99,6 +99,9 @@ import ProjectSearch, {
 import { spans } from "./searchText";
 import { RELATION_WORDS, ANCESTORS, PARTNERS, SIBLINGS, DESCENDANTS, counterpartOf, newWord } from "./relations";
 import SpecialChars, { RECENT_MAX } from "./SpecialChars";
+import Lookup from "./Lookup";
+import { caretSpot, indexAtPoint, matchCase as likeCase, wordAround } from "./words";
+import { shortWord } from "./Spelling";
 import Scratchpad, { type Note, freedPlace, deskChanged } from "./Scratchpad";
 import Help from "./Help";
 import { logError } from "./errorLog";
@@ -5894,6 +5897,196 @@ export default function App() {
   }, [ready]);
   // Closes on going to or from the Desk.
   useEffect(() => setCharsAt(null), [desk]);
+
+  // The thesaurus and dictionary box (right-click > Look up, or Shift+F7),
+  // and the word it may replace: on the Desk, or in a text box.
+  const [lookupAt, setLookupAt] = useState<{
+    word: string;
+    anchor: { left: number; top: number; bottom: number };
+    target:
+      | null
+      | { kind: "desk"; from: number; to: number; text: string }
+      | { kind: "box"; box: HTMLInputElement | HTMLTextAreaElement; start: number; end: number; text: string };
+  } | null>(null);
+  useEffect(() => setLookupAt(null), [desk]);
+  // The word around a place on the Desk, if there is one.
+  function deskWordAt(pos: number): { from: number; to: number } | null {
+    if (!editor || editor.isDestroyed) return null;
+    const at = editor.state.doc.resolve(pos);
+    if (!at.parent.isTextblock) return null;
+    const start = at.start();
+    const text = at.parent.textBetween(0, at.parent.content.size, undefined, "\ufffc");
+    const span = wordAround(text, pos - start);
+    return span && { from: start + span[0], to: start + span[1] };
+  }
+  // What Look up uses on the Desk: a short selection, else the word at pos.
+  function deskLookSpan(pos: number): { from: number; to: number } | null {
+    if (!editor || editor.isDestroyed) return null;
+    const sel = editor.state.selection;
+    if (!sel.empty && sel.$from.sameParent(sel.$to) && sel.to - sel.from <= 40 &&
+        pos >= sel.from && pos <= sel.to) {
+      return { from: sel.from, to: sel.to };
+    }
+    return deskWordAt(pos);
+  }
+  function lookUpOnDesk(span: { from: number; to: number } | null) {
+    if (!editor || editor.isDestroyed) return;
+    const view = editor.view;
+    const pos = span?.from ?? editor.state.selection.head;
+    const c = view.coordsAtPos(pos);
+    const text = span ? editor.state.doc.textBetween(span.from, span.to) : "";
+    setCharsAt(null);
+    setLookupAt({
+      word: text,
+      anchor: { left: c.left, top: c.top, bottom: c.bottom },
+      target: span && text.trim() ? { kind: "desk", ...span, text } : null,
+    });
+  }
+  function lookUpInBox(box: HTMLInputElement | HTMLTextAreaElement, start: number, end: number) {
+    const text = box.value.slice(start, end);
+    const spot = caretSpot(box, start);
+    setCharsAt(null);
+    setLookupAt({
+      word: text,
+      anchor: spot,
+      target: text.trim() && !box.readOnly && !box.disabled
+        ? { kind: "box", box, start, end, text }
+        : null,
+    });
+  }
+  function closeLookup(back: boolean) {
+    const opened = lookupAt;
+    setLookupAt(null);
+    if (!back || !opened) return;
+    const t = opened.target;
+    if (t?.kind === "box") {
+      if (t.box.isConnected) t.box.focus();
+    } else if (desk && editor && !editor.isDestroyed) editor.view.focus();
+  }
+  // A word from the box goes in place of the one looked up (Ctrl+Z undoes it).
+  function putLookupWord(word: string) {
+    const t = lookupAt?.target;
+    setLookupAt(null);
+    if (!t) return;
+    const put = likeCase(t.text, word);
+    if (t.kind === "desk") {
+      if (!editor || editor.isDestroyed) return;
+      editor.view.focus();
+      if (editor.state.doc.textBetween(t.from, t.to) !== t.text) return;
+      editor.view.dispatch(editor.state.tr.insertText(put, t.from, t.to).scrollIntoView());
+    } else {
+      const box = t.box;
+      if (!box.isConnected || box.readOnly) return;
+      box.focus();
+      if (box.value.slice(t.start, t.end) !== t.text) return;
+      box.setSelectionRange(t.start, t.end);
+      document.execCommand("insertText", false, put);
+    }
+  }
+  // Shift+F7 (as in Word): looks up the word at the cursor, on the Desk or
+  // in the box you're typing in; elsewhere opens the box empty. Again closes it.
+  const lookKeys = useRef<(event: KeyboardEvent) => void>(() => {});
+  lookKeys.current = (event) => {
+    if (event.key !== "F7" || !event.shiftKey || event.ctrlKey || event.altKey || event.metaKey) return;
+    if (!ready || busy || document.querySelector("dialog[open]")) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    if (lookupAt) {
+      closeLookup(true);
+      return;
+    }
+    const active = document.activeElement;
+    const box =
+      (active instanceof HTMLTextAreaElement ||
+        (active instanceof HTMLInputElement && ["text", "search", ""].includes(active.type))) &&
+      !active.closest(".desk")
+        ? (active as HTMLInputElement | HTMLTextAreaElement)
+        : null;
+    if (box) {
+      const a = box.selectionStart ?? 0;
+      const b = box.selectionEnd ?? a;
+      const span: [number, number] | null =
+        a !== b && b - a <= 40 && !box.value.slice(a, b).includes("\n")
+          ? [a, b]
+          : wordAround(box.value, a);
+      if (span) lookUpInBox(box, span[0], span[1]);
+      else lookUpInBox(box, a, a);
+    } else if (desk && editor && !editor.isDestroyed) {
+      lookUpOnDesk(deskLookSpan(editor.state.selection.head));
+    } else {
+      setCharsAt(null);
+      setLookupAt({
+        word: "",
+        // Clear of the Scratchpad's tab on the right edge.
+        anchor: { left: window.innerWidth - 400, top: 56, bottom: 56 },
+        target: null,
+      });
+    }
+  };
+  // Right-click on a word in any other text box (titles, fields...): a small
+  // menu with Look up, Cut, Copy and Paste. Off a word, Windows' own menu.
+  const [boxMenu, setBoxMenu] = useState<{
+    x: number;
+    y: number;
+    box: HTMLInputElement | HTMLTextAreaElement;
+    look: [number, number];
+    note?: string;
+  } | null>(null);
+  const boxMenuEl = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const open = (event: MouseEvent) => {
+      if (event.defaultPrevented) return;
+      const box = event.target;
+      if (
+        !(box instanceof HTMLTextAreaElement ||
+          (box instanceof HTMLInputElement && ["text", "search", ""].includes(box.type))) ||
+        box.disabled || box.closest(".word-lookup")
+      ) return;
+      const at = indexAtPoint(box, event.clientX, event.clientY);
+      if (at === null) return;
+      const a = box.selectionStart ?? 0;
+      const b = box.selectionEnd ?? a;
+      const look: [number, number] | null =
+        a !== b && b - a <= 40 && at >= a && at <= b && !box.value.slice(a, b).includes("\n")
+          ? [a, b]
+          : wordAround(box.value, at);
+      if (!look) return;
+      event.preventDefault();
+      setBoxMenu({ x: event.clientX, y: event.clientY, box, look });
+    };
+    window.addEventListener("contextmenu", open);
+    return () => window.removeEventListener("contextmenu", open);
+  }, []);
+  // It closes on a click elsewhere, Esc, or scrolling.
+  useEffect(() => {
+    if (!boxMenu) return;
+    const close = (event: Event) => {
+      if (event.target instanceof Node && boxMenuEl.current?.contains(event.target)) return;
+      setBoxMenu(null);
+    };
+    const key = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        setBoxMenu(null);
+      }
+    };
+    window.addEventListener("mousedown", close, true);
+    window.addEventListener("scroll", close, true);
+    window.addEventListener("resize", close);
+    window.addEventListener("keydown", key, true);
+    return () => {
+      window.removeEventListener("mousedown", close, true);
+      window.removeEventListener("scroll", close, true);
+      window.removeEventListener("resize", close);
+      window.removeEventListener("keydown", key, true);
+    };
+  }, [boxMenu]);
+  useEffect(() => {
+    const key = (event: KeyboardEvent) => lookKeys.current(event);
+    window.addEventListener("keydown", key, true);
+    return () => window.removeEventListener("keydown", key, true);
+  }, []);
   function openCharsOnDesk() {
     const rect = charButton.current?.getBoundingClientRect();
     if (!rect) return;
@@ -6318,6 +6511,8 @@ export default function App() {
     outline?: boolean;
     // An underlined word or phrase that was right-clicked.
     fix?: { from: number; to: number; flag: Flag };
+    // The word (or short selection) Look up would look up.
+    look?: { from: number; to: number };
   } | null>(null);
 
   const entryKey = (e: OutlineEntry) => e.kind[0] + e.id;
@@ -6577,7 +6772,8 @@ export default function App() {
       .resolve(found.pos)
       .marks()
       .find((m) => m.type.name === "bookmarkRange" && bookmarksOf(editor.state.doc)[m.attrs.id]);
-    setMenu({ x: event.clientX, y: event.clientY, pid, fix, bm: inRange?.attrs.id });
+    const look = deskLookSpan(found.pos) ?? undefined;
+    setMenu({ x: event.clientX, y: event.clientY, pid, fix, bm: inRange?.attrs.id, look });
   }
 
   // Cut and Copy work as Ctrl+X and Ctrl+C do. Paste needs to read the
@@ -6840,7 +7036,7 @@ export default function App() {
       event.preventDefault();
       if (finding && findText) goToMatch(event.shiftKey ? -1 : 1);
       else openFind(false);
-    } else if (event.key === "Escape" && finding && !document.querySelector(".char-picker")) {
+    } else if (event.key === "Escape" && finding && !document.querySelector(".char-picker, .word-lookup")) {
       // Only the find bar closes, not a side panel as well.
       event.preventDefault();
       event.stopImmediatePropagation();
@@ -12151,7 +12347,7 @@ export default function App() {
           ref={menuBox}
           style={{
             left: Math.min(menu.x, window.innerWidth - 220),
-            top: Math.min(menu.y, window.innerHeight - (menu.fix ? 340 : 170)),
+            top: Math.min(menu.y, window.innerHeight - (menu.fix ? 380 : 210)),
           }}
           // Keeps the cursor and selection in the text.
           onMouseDown={(event) => event.preventDefault()}
@@ -12224,6 +12420,24 @@ export default function App() {
           )}
           {!menu.outline && (<>
           <hr />
+          {menu.look && editor && !editor.isDestroyed && (
+            <>
+              <button
+                role="menuitem"
+                onClick={() => {
+                  const look = menu.look!;
+                  setMenu(null);
+                  lookUpOnDesk(look);
+                }}
+              >
+                Look up {"\u201c"}{shortWord(editor.state.doc.textBetween(
+                  Math.min(menu.look.from, editor.state.doc.content.size),
+                  Math.min(menu.look.to, editor.state.doc.content.size)
+                ))}{"\u201d"} <span>Shift+F7</span>
+              </button>
+              <hr />
+            </>
+          )}
           <button
             role="menuitem"
             disabled={!!editor?.state.selection.empty}
@@ -12267,6 +12481,65 @@ export default function App() {
         onAdd={(list) => addWords(projectId, list)}
         onRemove={(word) => saveWords(projectId, words.filter((w) => w !== word))}
         onClose={() => setListOpen(false)}
+      />
+    )}
+    {boxMenu && (
+      <div
+        className="desk-menu"
+        role="menu"
+        ref={boxMenuEl}
+        style={{
+          left: Math.min(boxMenu.x, window.innerWidth - 220),
+          top: Math.min(boxMenu.y, window.innerHeight - 170),
+        }}
+        // Keeps the cursor and selection in the box.
+        onMouseDown={(event) => event.preventDefault()}
+      >
+        <button role="menuitem" onClick={() => {
+          const { box, look } = boxMenu;
+          setBoxMenu(null);
+          if (box.isConnected) lookUpInBox(box, look[0], look[1]);
+        }}>
+          Look up {"\u201c"}{shortWord(boxMenu.box.value.slice(boxMenu.look[0], boxMenu.look[1]))}{"\u201d"} <span>Shift+F7</span>
+        </button>
+        <hr />
+        {(["cut", "copy"] as const).map((what) => (
+          <button
+            key={what}
+            role="menuitem"
+            disabled={boxMenu.box.selectionStart === boxMenu.box.selectionEnd || (what === "cut" && boxMenu.box.readOnly)}
+            onClick={() => {
+              boxMenu.box.focus();
+              document.execCommand(what);
+              setBoxMenu(null);
+            }}
+          >
+            {what === "cut" ? "Cut" : "Copy"} <span>{what === "cut" ? "Ctrl+X" : "Ctrl+C"}</span>
+          </button>
+        ))}
+        <button role="menuitem" disabled={boxMenu.box.readOnly} onClick={async () => {
+          const box = boxMenu.box;
+          try {
+            const text = await navigator.clipboard.readText();
+            box.focus();
+            document.execCommand("insertText", false, text);
+            setBoxMenu(null);
+          } catch {
+            setBoxMenu((old) => old && { ...old, note: "Press Ctrl+V to paste." });
+          }
+        }}>
+          Paste <span>Ctrl+V</span>
+        </button>
+        {boxMenu.note && <p>{boxMenu.note}</p>}
+      </div>
+    )}
+    {lookupAt && (
+      <Lookup
+        word={lookupAt.word}
+        anchor={lookupAt.anchor}
+        canReplace={!!lookupAt.target}
+        onReplace={putLookupWord}
+        onClose={closeLookup}
       />
     )}
     {charsAt && (
@@ -13574,6 +13847,7 @@ export default function App() {
               value={open.body}
               spell={spell}
               onChange={(e) => change(open.id, "body", e.target.value)}
+              onLookUp={(box, start, end) => lookUpInBox(box, start, end)}
             />
           </>
         ) : binnedImage ? (

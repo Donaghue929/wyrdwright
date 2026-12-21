@@ -10,7 +10,7 @@ Wyrdwright is designed and tested by me, but the code is written with AI help (C
 
 ## What it does
 
-- **Writer's Desk:** one continuous writing page with spelling, a word list, bookmarks and an outline.
+- **Writer's Desk:** one continuous writing page with spelling, a word list, a thesaurus and dictionary, bookmarks and an outline.
 - **Articles:** entries for the people, places and things of your world, with links between them.
 - **Calendars:** your world's own calendars, with Ages, months and named days.
 - **Timelines:** Events on a zoomable timeline, linked to your Articles.
@@ -42,6 +42,8 @@ npm run tauri build    # make the installer
 ```
 
 Built with Tauri 2, React, TypeScript and SQLite.
+
+The thesaurus and dictionary use [WordNet 3.1](https://wordnet.princeton.edu/) (Princeton University) and the Moby Thesaurus by Grady Ward (public domain). See `public/words/LICENCE.txt`.
 
 ## AI disclosure
 

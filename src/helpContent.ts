@@ -39,6 +39,7 @@ export const HELP_TOPICS: HelpTopic[] = [
       "Select some words and press Ctrl+D to bookmark them. Double-click a bookmark in the Outline to rename it.",
       "Press Ctrl+F to find and replace. F3 goes to the next match.",
       "Right-click for Cut, Copy, Paste and spelling suggestions. Spelling choices are also in Settings, under Writing.",
+      "Right-click a word and pick **Look up**, or press Shift+F7, to see its meanings and synonyms. Click a synonym to put it in place of the word (Ctrl+Z undoes it). This works in Article text too.",
       "Use the **Worldbuilding** button (top of the page) to leave the Desk. Ctrl+Tab does the same.",
       "Press Ctrl+[ or click the **Features** tab on the left edge to see all the other modules.",
     ],
@@ -51,6 +52,7 @@ export const HELP_TOPICS: HelpTopic[] = [
       ["Ctrl+Shift+8 / Ctrl+Shift+7", "Bulleted / numbered list"],
       ["Ctrl+Shift+B", "Block quote"],
       ["Ctrl+Shift+C", "Special characters"],
+      ["Shift+F7", "Look up a word (thesaurus and dictionary)"],
       ["Ctrl+Tab", "Switch between the Desk and Worldbuilding"],
     ],
   },
@@ -255,6 +257,10 @@ export const TIPS: { head: string; text: string }[] = [
   {
     head: "Backups",
     text: "Wyrdwright backs up as you work and when you close. **Settings**, then **Backups**, says where they go and how many are kept.",
+  },
+  {
+    head: "Thesaurus and dictionary",
+    text: "Press Shift+F7 in any text box, or right-click a word and pick **Look up**. It works without the internet. Meanings and opposites come from WordNet 3.1 (Copyright 2011 Princeton University). Extra synonyms come from the Moby Thesaurus by Grady Ward (public domain).",
   },
   {
     head: "Nothing is lost at once",

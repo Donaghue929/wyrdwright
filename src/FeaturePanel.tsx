@@ -66,7 +66,7 @@ export default function FeaturePanel({
         open &&
         !event.defaultPrevented &&
         // Esc closes the special characters grid first, and Help before this.
-        !document.querySelector(".char-picker") &&
+        !document.querySelector(".char-picker, .word-lookup") &&
         !document.querySelector(".help-panel.open") &&
         !document.querySelector(".tour-note") &&
         // Esc in a find bar closes only that.

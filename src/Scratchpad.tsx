@@ -233,7 +233,7 @@ export default function Scratchpad({
         // Already used for something else (the find bar, say).
         if (event.defaultPrevented) return;
         // Esc closes the special characters grid first, and Help before this.
-        if (document.querySelector(".char-picker")) return;
+        if (document.querySelector(".char-picker, .word-lookup")) return;
         if (document.querySelector(".help-panel.open") || document.querySelector(".tour-note")) return;
         if (document.querySelector("dialog[open]")) return;
         // Esc in a find bar closes only that.

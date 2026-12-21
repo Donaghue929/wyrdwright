@@ -9,6 +9,7 @@ import { Extension } from "@tiptap/react";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
 import type { EditorState } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
+import { indexAtPoint, wordAround } from "./words";
 import type { EditorView } from "@tiptap/pm/view";
 import type { Node as PMNode } from "@tiptap/pm/model";
 import { closeHistory } from "@tiptap/pm/history";
@@ -575,11 +576,13 @@ const COPIED = [
 type AreaProps = TextareaHTMLAttributes<HTMLTextAreaElement> & {
   value: string;
   spell: SpellContext;
+  // "Look up" in the right-click menu: the word (start to end) in the box.
+  onLookUp?: (box: HTMLTextAreaElement, start: number, end: number, at: { x: number; y: number }) => void;
 };
 
 // A text box with underlines. The underlines are drawn on a see-through
 // layer behind it, laid out the same way.
-export function SpellArea({ spell, className, value, ...rest }: AreaProps) {
+export function SpellArea({ spell, className, value, onLookUp, ...rest }: AreaProps) {
   const area = useRef<HTMLTextAreaElement>(null);
   const back = useRef<HTMLDivElement>(null);
   const menuBox = useRef<HTMLDivElement>(null);
@@ -589,7 +592,10 @@ export function SpellArea({ spell, className, value, ...rest }: AreaProps) {
     y: number;
     start: number;
     end: number;
-    flag: Flag;
+    // Missing when the word isn't underlined.
+    flag?: Flag;
+    // The word to look up.
+    look?: [number, number];
     note?: string;
   } | null>(null);
   const { dialect, underline } = spell.settings;
@@ -710,11 +716,27 @@ export function SpellArea({ spell, className, value, ...rest }: AreaProps) {
           const spot = spots[Number(el.dataset.spot)];
           if (!spot || value.slice(spot.start, spot.end) !== spot.flag.problem) return;
           event.preventDefault();
-          setMenu({ x: event.clientX, y: event.clientY, ...spot });
+          setMenu({ x: event.clientX, y: event.clientY, ...spot, look: lookSpan(spot.start) });
           return;
         }
       }
     }
+    // Any other word: the menu with Look up.
+    if (!onLookUp) return;
+    const box = event.currentTarget;
+    // A right-click doesn't move the cursor, so the word is found by place.
+    const at = indexAtPoint(box, event.clientX, event.clientY);
+    const look = at === null ? undefined : lookSpan(at);
+    event.preventDefault();
+    setMenu({ x: event.clientX, y: event.clientY, start: box.selectionStart, end: box.selectionEnd, look });
+  }
+  // What Look up looks up: the selection if it's short, else the word at.
+  function lookSpan(at: number): [number, number] | undefined {
+    const box = area.current;
+    if (!box) return undefined;
+    const { selectionStart: a, selectionEnd: b } = box;
+    if (a !== b && b - a <= 40 && !/\n/.test(box.value.slice(a, b)) && at >= a && at <= b) return [a, b];
+    return wordAround(box.value, at) ?? undefined;
   }
 
   // Changes go in as typing would, so Ctrl+Z undoes them.
@@ -728,7 +750,7 @@ export function SpellArea({ spell, className, value, ...rest }: AreaProps) {
   }
 
   function fix(f: Fix) {
-    if (!menu) return;
+    if (!menu?.flag) return;
     if (f.kind === "remove") type(menu.start, menu.end, "");
     else if (f.kind === "after") type(menu.end, menu.end, f.text);
     else type(menu.start, menu.end, f.text);
@@ -821,16 +843,28 @@ export function SpellArea({ spell, className, value, ...rest }: AreaProps) {
           }}
           onMouseDown={(event) => event.preventDefault()}
         >
-          <SpellChoices
-            flag={menu.flag}
-            spell={spell}
-            onFix={fix}
-            onIgnore={() => {
-              ignore(spell.project, menu.flag);
+          {menu.flag && (
+            <SpellChoices
+              flag={menu.flag}
+              spell={spell}
+              onFix={fix}
+              onIgnore={() => {
+                ignore(spell.project, menu.flag!);
+                setMenu(null);
+              }}
+              onClose={() => setMenu(null)}
+            />
+          )}
+          {menu.look && onLookUp && (
+            <button role="menuitem" onClick={() => {
+              const [a, b] = menu.look!;
               setMenu(null);
-            }}
-            onClose={() => setMenu(null)}
-          />
+              if (area.current) onLookUp(area.current, a, b, { x: menu.x, y: menu.y });
+            }}>
+              Look up “{shortWord(String(value).slice(menu.look[0], menu.look[1]))}” <span>Shift+F7</span>
+            </button>
+          )}
+          {(menu.flag || menu.look) && <hr />}
           <button role="menuitem" disabled={!selected} onClick={() => {
             area.current?.focus();
             document.execCommand("cut");
@@ -1063,4 +1097,9 @@ export function WordListBox({
       </div>
     </dialog>
   );
+}
+
+// A word or phrase short enough for a menu.
+export function shortWord(text: string) {
+  return text.length > 24 ? text.slice(0, 22) + "…" : text;
 }

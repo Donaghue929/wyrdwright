@@ -1360,3 +1360,47 @@ button.mv-day.mv-noted, button.mv-xday.mv-noted { position: relative; }
 .field-linkable .choose { margin-top: 2px; }
 .field-backlinks { list-style: none; margin: 4px 0 0; padding: 0; }
 .field-backlinks small { opacity: 0.7; }
+
+/* The thesaurus and dictionary box (Look up, Shift+F7). */
+.word-lookup {
+  position: fixed;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  width: 360px;
+  max-height: min(460px, calc(100vh - 16px));
+  padding: 8px 10px;
+  font-size: 13px;
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid #8888;
+  border-radius: 6px;
+  box-shadow: 0 4px 16px #0004;
+}
+.lookup-head { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.lookup-head input { flex: 1; min-width: 0; border-bottom: 1px solid #8886; }
+.lookup-head span { opacity: 0.5; font-size: 12px; }
+.lookup-tabs { display: flex; align-items: center; gap: 4px; border-bottom: 1px solid #8884; margin-bottom: 4px; }
+.lookup-tabs button {
+  padding: 3px 10px; border: none; border-bottom: 2px solid transparent; border-radius: 0;
+  background: none; color: inherit; font-size: 13px; opacity: 0.7;
+}
+.lookup-tabs button.on { opacity: 1; border-bottom-color: var(--accent); }
+.lookup-found { margin-left: auto; font-size: 12px; opacity: 0.6; }
+.lookup-body { flex: 1; min-height: 0; overflow-y: auto; padding-right: 2px; }
+.lookup-body section { margin-bottom: 8px; }
+.lookup-body h4 { margin: 6px 0 3px; font-size: 12px; font-weight: 600; opacity: 0.7; }
+.lookup-body h4 i { font-weight: 400; }
+.lookup-sense { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 400 !important; }
+.lookup-body ol { margin: 0; padding-left: 22px; }
+.lookup-body li { margin-bottom: 4px; line-height: 1.35; }
+.lookup-example { opacity: 0.6; font-style: italic; }
+.lookup-words { display: flex; flex-wrap: wrap; gap: 3px; }
+.lookup-word {
+  padding: 1px 6px; font-size: 13px; background: none; color: inherit;
+  border: 1px solid #8884; border-radius: 4px;
+}
+.lookup-word:hover { background: #8883; border-color: var(--accent); }
+.lookup-note { opacity: 0.7; margin: 6px 0; }
+.lookup-all { padding: 1px 6px; font-size: 12px; background: none; color: var(--accent); border: 1px dashed #8886; border-radius: 4px; }
+.lookup-all:hover { border-color: var(--accent); }

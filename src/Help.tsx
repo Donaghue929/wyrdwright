@@ -119,7 +119,7 @@ export default function Help({
         event.key === "Escape" &&
         open &&
         !event.defaultPrevented &&
-        !document.querySelector(".char-picker") &&
+        !document.querySelector(".char-picker, .word-lookup") &&
         !document.querySelector("dialog[open]") &&
         !document.activeElement?.closest("[role=search]")
       ) {
