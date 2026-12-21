@@ -75,6 +75,8 @@ import Maps, {
 } from "./Maps";
 import { buildExampleProject } from "./sampleProject";
 import Welcome from "./Welcome";
+import Quote from "./Quote";
+import { QUOTES } from "./quotes";
 import FeaturePanel from "./FeaturePanel";
 import Gallery, { GALLERY_DEFAULTS, type GalleryPrefs, sortPictures } from "./Gallery";
 import GalleryCats, { categoryTree, withInside } from "./GalleryCats";
@@ -4980,11 +4982,16 @@ let closing = false;
 
 // Set once the Welcome card has been shown: it shows on the very first start only.
 const WELCOME_SEEN = "welcomeSeen";
+// The startup quote: "0" when switched off; and the last one shown, so the
+// next start never repeats it.
+const QUOTES_ON = "quotesOn";
+const LAST_QUOTE = "lastQuote";
 // The example Project's ID: there is only ever one.
 const EXAMPLE_PROJECT = "exampleProject";
 // Set just before the page reloads into the example Project: it opens in
 // Worldbuilding (at its first Article) instead of on the Desk.
 const START_IN_WORLDBUILDING = "ww-start-worldbuilding";
+let startedInWorld: string | null | undefined;
 
 async function getSetting(key: string): Promise<string | undefined> {
   const rows = await db.select<{ value: string }[]>(
@@ -5600,6 +5607,10 @@ export default function App() {
   // The Welcome card: on the very first start, and from Help. The one thing
   // allowed over the Desk (Don, 17 Dec), as it shows by itself only once.
   const [welcome, setWelcome] = useState(false);
+  // The startup quote (index into QUOTES), from the second launch on, and
+  // whether quotes are switched on (Settings and the card's tick box).
+  const [quote, setQuote] = useState<number | null>(null);
+  const [quotesOn, setQuotesOn] = useState(true);
   // The guided tour running now, and the step it is on.
   // padWas: whether the Scratchpad was open before, to put it back after.
   const [tour, setTour] = useState<{
@@ -5854,6 +5865,10 @@ export default function App() {
     getSetting(folderKey(id)).then((f) => id === projectId && setBackupFolder(f ?? null));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, inSettings, projectId]);
+  function changeQuotes(on: boolean) {
+    setQuotesOn(on);
+    setSetting(QUOTES_ON, on ? "1" : "0");
+  }
   function changeNudge(minutes: number) {
     setNudgeMinutes(minutes);
     setSetting("nudgeMinutes", String(minutes));
@@ -5872,6 +5887,7 @@ export default function App() {
     if (section === "appearance") {
       changeMode("windows");
       changeAccent("blue");
+      changeQuotes(true);
     } else if (section === "writing") {
       changeSpelling({ ...SPELL_DEFAULTS });
       changeNudge(NUDGE_DEFAULT);
@@ -7529,10 +7545,27 @@ export default function App() {
         // once, so it never comes back by itself.
         const firstStart = !(await getSetting(WELCOME_SEEN));
         if (firstStart) await setSetting(WELCOME_SEEN, "1");
-        const toWorld = sessionStorage.getItem(START_IN_WORLDBUILDING);
-        sessionStorage.removeItem(START_IN_WORLDBUILDING);
+        // Read once: the test build runs this twice, and the second run must
+        // still know (or a quote shows over the example Project).
+        if (startedInWorld === undefined) {
+          startedInWorld = sessionStorage.getItem(START_IN_WORLDBUILDING);
+          sessionStorage.removeItem(START_IN_WORLDBUILDING);
+        }
+        const toWorld = startedInWorld;
         if (toWorld) setDesk(false);
         if (firstStart) setWelcome(true);
+        // Every later start shows a random quote, never the last one again.
+        // Not when the page reloads into the example Project.
+        const on = (await getSetting(QUOTES_ON)) !== "0";
+        setQuotesOn(on);
+        if (!firstStart && !toWorld && on && QUOTES.length) {
+          const last = Number(await getSetting(LAST_QUOTE));
+          let pick = Math.floor(Math.random() * QUOTES.length);
+          if (pick === last && QUOTES.length > 1)
+            pick = (pick + 1 + Math.floor(Math.random() * (QUOTES.length - 1))) % QUOTES.length;
+          setQuote(pick);
+          setSetting(LAST_QUOTE, String(pick));
+        }
         setReady(true);
       })
       .catch((e) => setError(String(e)));
@@ -12593,6 +12626,15 @@ export default function App() {
                           : "articles"
       }
     />
+    {quote !== null && ready && !welcome && (
+      <Quote
+        quote={QUOTES[quote][0]}
+        author={QUOTES[quote][1]}
+        show={quotesOn}
+        onShow={changeQuotes}
+        onClose={() => setQuote(null)}
+      />
+    )}
     {welcome && ready && (
       <Welcome
         onClose={() => setWelcome(false)}
@@ -12843,6 +12885,8 @@ export default function App() {
             onMode={changeMode}
             accent={accent}
             onAccent={changeAccent}
+            quotesOn={quotesOn}
+            onQuotes={changeQuotes}
             spelling={spellSettings}
             onSpelling={changeSpelling}
             wordCount={words.length}

@@ -27,7 +27,8 @@ export const KEEP_DEFAULT = 10;
 
 // What each section's Reset does, said in its "are you sure?" box.
 const RESET_WHAT: Record<SettingsSection, string> = {
-  appearance: "Mode goes back to Windows and the accent colour to blue.",
+  appearance:
+    "Mode goes back to Windows and the accent colour to blue, and motivational quotes show at startup again.",
   writing:
     "This Project's spelling choices go back to their starting values (your word list is kept), and the Worldbuilding nudge goes back to 30 minutes.",
   articles: "New article goes back to making a Blank article. Your templates are kept.",
@@ -42,6 +43,8 @@ export default function Settings({
   onMode,
   accent,
   onAccent,
+  quotesOn,
+  onQuotes,
   spelling,
   onSpelling,
   wordCount,
@@ -69,6 +72,8 @@ export default function Settings({
   onMode: (m: Mode) => void;
   accent: string;
   onAccent: (a: string) => void;
+  quotesOn: boolean;
+  onQuotes: (on: boolean) => void;
   spelling: SpellSettings;
   onSpelling: (change: Partial<SpellSettings>) => void;
   wordCount: number;
@@ -148,6 +153,13 @@ export default function Settings({
                 ))}
               </span>
             </div>
+            <label
+              className="settings-tick"
+              title="A random quote about writing each time Wyrdwright opens. Any click or key closes it."
+            >
+              <input type="checkbox" checked={quotesOn} onChange={(e) => onQuotes(e.target.checked)} />
+              Show motivational quotes at startup
+            </label>
           </>
         )}
 

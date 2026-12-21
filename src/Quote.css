@@ -1,0 +1,27 @@
+/* The startup quote card, wide so most quotes fit on one line. */
+.quote-cover { position: fixed; inset: 0; z-index: 40; }
+.quote-card {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  box-sizing: border-box;
+  width: min(1000px, calc(100vw - 80px));
+  max-height: calc(100vh - 80px);
+  overflow-y: auto;
+  margin: 0;
+  padding: 22px 30px 12px;
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--accent);
+  border-radius: 10px;
+  box-shadow: 0 10px 40px #0005;
+  cursor: default;
+}
+.quote-card blockquote { margin: 0; font-size: 18px; font-style: italic; line-height: 1.5; text-align: center; }
+.quote-card blockquote::before { content: "\201C"; }
+.quote-card blockquote::after { content: "\201D"; }
+.quote-card figcaption { margin-top: 8px; text-align: center; font-size: 14px; color: var(--accent); }
+.quote-card figcaption::before { content: "\2014\00a0"; }
+.quote-show { display: flex; justify-content: flex-end; align-items: center; gap: 6px; margin-top: 14px; font-size: 12px; opacity: 0.75; cursor: pointer; }
+.quote-show:hover { opacity: 1; }
