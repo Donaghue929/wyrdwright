@@ -1256,6 +1256,7 @@ function PresentPicker({
   const ageKey = age?.id ?? null;
 
   // Born and Died: a month and day chosen for the person when left empty.
+  // Any valid one, at random, within the limits (Don, 18 Dec).
   function pick() {
     if (!partial) return;
     if (chosen && month >= 0) {
@@ -1264,29 +1265,33 @@ function PresentPicker({
     }
     const pool = (month >= 0 ? days : yearDays).filter((d) => !d.extra);
     const list = pool.length ? pool : month >= 0 ? days : yearDays;
-    const day = partial.role === "born" ? list[0] : list[list.length - 1];
-    let date: DateParts = { ...day, age: ageKey, year };
-    let limit = "";
-    // Within the same year only: another year is the user's own choice.
     const early = partial.earliest ?? (partial.role === "born" ? "a parent's birth" : "the birth");
-    if (
-      partial.notBefore &&
-      partial.notBefore.age === date.age &&
-      partial.notBefore.year === date.year &&
-      compareDates(cal, date, partial.notBefore) < 0
-    ) {
-      date = partial.notBefore;
-      limit = ` (no earlier than ${early})`;
-    }
     const late = partial.notAfter;
-    if (
-      late &&
-      late.age === date.age &&
-      late.year === date.year &&
-      compareDates(cal, date, late) > 0
-    ) {
-      date = late;
-      limit = " (no later than a child's birth)";
+    const at = (d: DayOfYear): DateParts => ({ ...d, age: ageKey, year });
+    // Within the same year only: another year is the user's own choice.
+    const tooEarly = (d: DateParts) =>
+      !!partial.notBefore &&
+      partial.notBefore.age === d.age &&
+      partial.notBefore.year === d.year &&
+      compareDates(cal, d, partial.notBefore) < 0;
+    const tooLate = (d: DateParts) =>
+      !!late && late.age === d.age && late.year === d.year && compareDates(cal, d, late) > 0;
+    const fits = list.filter((d) => !tooEarly(at(d)) && !tooLate(at(d)));
+    let date: DateParts;
+    let limit = "";
+    if (fits.length) {
+      date = at(fits[Math.floor(Math.random() * fits.length)]);
+    } else {
+      // No day fits: the nearest limit.
+      date = at(list[0]);
+      if (tooEarly(date)) {
+        date = partial.notBefore!;
+        limit = ` (no earlier than ${early})`;
+      }
+      if (late && tooLate(date)) {
+        date = late;
+        limit = " (no later than a child's birth)";
+      }
     }
     const what = month >= 0 ? "day" : "month or day";
     setOffer({
