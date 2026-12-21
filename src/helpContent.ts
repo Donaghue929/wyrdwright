@@ -14,7 +14,7 @@ export type HelpTopicId =
   | "settings"
   | "trash";
 
-export type HelpPageId = HelpTopicId | "start" | "shortcuts" | "tips" | "contact";
+export type HelpPageId = HelpTopicId | "start" | "shortcuts" | "tips" | "contact" | "about";
 
 export type HelpTopic = {
   id: HelpTopicId;
@@ -219,6 +219,14 @@ export const TOURS_BLURB: string[] = [
 // What the Getting started page says about the example Project, before its button.
 export const EXAMPLE_BLURB =
   "A small made-up world with a bit of everything in it: a story, Articles, a calendar, Timelines, Bloodlines and a map. Each press makes a fresh copy called Example Project, so it is safe to experiment. Your own Projects are not touched.";
+
+// The About Wyrdwright page: how the app is made (AI disclosure).
+export const ABOUT_TEXT: string[] = [
+  "Wyrdwright is made by one person, me (Donaghue), with AI help.",
+  "**Design and testing are human.** I decide what the app does and how it looks, and I try out every change in the app before it goes in.",
+  "**The code is AI-written.** I'm not a programmer. The code is written by Claude Code (by Anthropic) to my designs. I don't review it line by line, so bugs are possible: please report them on the Contact and feedback page.",
+  "**Artwork:** the app icon was made with AI help.",
+];
 
 // Keys that work everywhere.
 export const GENERAL_KEYS: [string, string][] = [

@@ -8,6 +8,7 @@ import {
   EXAMPLE_BLURB,
   GENERAL_KEYS,
   TIPS,
+  ABOUT_TEXT,
 } from "./helpContent";
 import { TOURS } from "./tours";
 import Contact, { type ContactDraft, EMPTY_DRAFT } from "./Contact";
@@ -173,6 +174,7 @@ export default function Help({
               <option value="shortcuts">All shortcuts</option>
               <option value="tips">Tips</option>
               <option value="contact">Contact and feedback</option>
+              <option value="about">About Wyrdwright</option>
             </optgroup>
           </select>
           <button className="help-close" title="Close Help (F1 or Esc)" aria-label="Close Help" onClick={() => setOpen(false)}>
@@ -209,6 +211,8 @@ export default function Help({
                 <button className="link" onClick={() => setPage("tips")}>Tips</button>
                 {" · "}
                 <button className="link" onClick={() => setPage("contact")}>Contact and feedback</button>
+                {" · "}
+                <button className="link" onClick={() => setPage("about")}>About</button>
               </p>
             </>
           )}
@@ -254,6 +258,14 @@ export default function Help({
               setDraft={setDraft}
               pageName={HELP_TOPICS.find((t) => t.id === here)?.name ?? ""}
             />
+          )}
+          {page === "about" && (
+            <>
+              <h2>About Wyrdwright</h2>
+              {ABOUT_TEXT.map((t) => (
+                <p key={t}>{rich(t)}</p>
+              ))}
+            </>
           )}
           {page === "tips" && (
             <>
