@@ -1465,6 +1465,18 @@ function CreateArticle({
 }
 
 // What goes in a link field, such as Relationships or Nationality.
+// Connections sorted by their word: menu order first, your own words A to Z,
+// then plain links ("linked to") last. Each type keeps the order links were added.
+function sortByType(entries: Family[], from: string) {
+  const wordOf = (r: Family) => newWord(wordsOf(r, from).theirs.trim());
+  const rank = (w: string) =>
+    !w ? Infinity : RELATION_WORDS.includes(w) ? RELATION_WORDS.indexOf(w) : RELATION_WORDS.length;
+  return entries
+    .map((r, i) => ({ r, i, w: wordOf(r) }))
+    .sort((x, y) => rank(x.w) - rank(y.w) || x.w.localeCompare(y.w) || x.i - y.i)
+    .map((x) => x.r);
+}
+
 function Relatives({
   article,
   side,
@@ -1574,11 +1586,7 @@ function Relatives({
     box.current?.focus();
   }
 
-  return (
-    <div className="family">
-      {entries.length > 0 && (
-        <ul>
-          {entries.map((r) => {
+  function entryRow(r: Family) {
             const { id } = relativeIn(r, article.id);
             const other = articles.find((a) => a.id === id);
             const name = titleOf(r);
@@ -1654,7 +1662,14 @@ function Relatives({
                 )}
               </li>
             );
-          })}
+  }
+
+  return (
+    <div className="family">
+      {entries.length > 0 && (
+        // Connections sit together by type (no headings).
+        <ul>
+          {(kind === "family" ? sortByType(entries, article.id) : entries).map(entryRow)}
         </ul>
       )}
       {!readOnly && (
