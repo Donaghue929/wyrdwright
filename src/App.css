@@ -210,6 +210,17 @@ textarea { resize: none; line-height: 1.6; }
   opacity: 0.6;
 }
 .remove:hover, .remove:focus-visible { opacity: 1; }
+/* The pencil that changes the text a link shows, right after the link. */
+.relabel {
+  align-self: start;
+  padding: 0 4px;
+  background: none;
+  border: 0;
+  color: inherit;
+  opacity: 0.6;
+}
+.relabel:hover, .relabel:focus-visible { opacity: 1; }
+.link-text { font: inherit; max-width: 100%; }
 .error { color: var(--danger); }
 dialog { background: var(--bg); color: var(--text); }
 dialog { max-width: 420px; border: 1px solid #8888; border-radius: 8px; }
@@ -283,6 +294,7 @@ dialog.viewer:focus { outline: none; }
 .family select { font: inherit; }
 .details .family input { width: 100%; }
 .details .family input.own { width: 12em; }
+.details .family input.link-text, .link-text { width: auto; }
 .family .comma { margin-left: -8px; }
 .family .own-pair { display: inline-flex; flex-direction: column; gap: 4px; }
 .details .family .own-pair input.own { width: 9em; }

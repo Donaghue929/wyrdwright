@@ -18,6 +18,7 @@ import {
   yearsBetween,
 } from "./Calendars";
 import "./Timelines.css";
+import { LinkTextBox, RelabelButton } from "./LinkText";
 import { edgeLoop } from "./edgeScroll";
 
 // A Project's Timelines. "view" is where you were: the scroll and zoom, as JSON.
@@ -186,7 +187,8 @@ export function tint(colour: string | null): React.CSSProperties {
 }
 
 // A link between an Event and an article.
-export type EventLink = { event_id: string; article_id: string };
+// label: the text the link shows instead of the article's title (21 Dec 2026).
+export type EventLink = { event_id: string; article_id: string; label?: string };
 
 // How far an arrow's ends lean up or down, for Cards "across" apart sideways
 // and "down" apart in time: none while there's room to curve, more as the drop
@@ -249,7 +251,35 @@ type Linking = {
   // Makes a title-only article, giving back its ID.
   onCreateArticle: (title: string) => string;
   onOpenArticle: (id: string) => void;
+  onLabel: (event: string, article: string, text: string) => void; // "" shows the title
 };
+
+// One of an Event's linked articles: its text (or title), and a pencil to change it.
+function LinkedArticle({ event, a, linking }: { event: string; a: ArticleChoice; linking: Linking }) {
+  const [relabelling, setRelabelling] = useState(false);
+  const title = a.title || "Untitled";
+  const label = linking.eventLinks.find((l) => l.event_id === event && l.article_id === a.id)?.label ?? "";
+  if (relabelling) {
+    return (
+      <LinkTextBox
+        title={title}
+        shown={label}
+        onDone={(text) => {
+          setRelabelling(false);
+          if (text !== null && text !== label) linking.onLabel(event, a.id, text);
+        }}
+      />
+    );
+  }
+  return (
+    <>
+      <button className="jump" data-article={a.id} onClick={() => linking.onOpenArticle(a.id)}>
+        {label || title}
+      </button>
+      <RelabelButton title={title} onClick={() => setRelabelling(true)} />
+    </>
+  );
+}
 
 // A date without its weekday, to keep Cards small.
 export function shortDate(c: Calendar, d: DateParts): string {
@@ -2328,9 +2358,7 @@ function ViewCard({
           <ul>
             {linked.map((a) => (
               <li key={a.id}>
-                <button className="jump" data-article={a.id} onClick={() => linking.onOpenArticle(a.id)}>
-                  {a.title || "Untitled"}
-                </button>
+                <LinkedArticle event={event.id} a={a} linking={linking} />
               </li>
             ))}
           </ul>
@@ -2535,7 +2563,7 @@ function OpenCard({
 // ---- An Event's linked articles: pick one, or make a title-only one ----
 
 function LinkedArticles({ event, linking }: { event: string; linking: Linking }) {
-  const { articles, eventLinks, onLink, onUnlink, onCreateArticle, onOpenArticle } = linking;
+  const { articles, eventLinks, onLink, onUnlink, onCreateArticle } = linking;
   const [query, setQuery] = useState("");
   // Which choice Enter would pick.
   const [choice, setChoice] = useState(0);
@@ -2595,9 +2623,7 @@ function LinkedArticles({ event, linking }: { event: string; linking: Linking })
         <ul>
           {linked.map((a) => (
             <li key={a.id}>
-              <button className="jump" data-article={a.id} onClick={() => onOpenArticle(a.id)}>
-                {a.title || "Untitled"}
-              </button>
+              <LinkedArticle event={event} a={a} linking={linking} />
               <button
                 className="remove"
                 aria-label={`Remove link to ${a.title || "Untitled"}`}
@@ -3016,6 +3042,7 @@ export default function Timelines({
   onDates,
   onCreateArticle,
   onOpenArticle,
+  onLabelLink,
   focus,
   onFocused,
   calendar,
@@ -3041,8 +3068,9 @@ export default function Timelines({
   // Links between Events, in every Project.
   relations: EventRelation[];
   setRelations: (change: (list: EventRelation[]) => EventRelation[]) => void;
-  onLink: (event: string, article: string) => void;
+  onLink: (event: string, article: string, label?: string) => void;
   onUnlink: (event: string, article: string) => void;
+  onLabelLink: (event: string, article: string, text: string) => void;
   // An Event's dates changed here: an article they came from follows.
   onDates: (event: string, starts: string, ends: string | null) => void;
   onCreateArticle: (title: string) => string;
@@ -3265,7 +3293,7 @@ export default function Timelines({
     for (const e of newEvents) insert("events", e);
     for (const l of eventLinks) {
       const id = ids.get(l.event_id);
-      if (id) onLink(id, l.article_id);
+      if (id) onLink(id, l.article_id, l.label);
     }
     const newRelations = relations
       .filter((r) => ids.has(r.from_id) && ids.has(r.to_id))
@@ -3401,7 +3429,7 @@ export default function Timelines({
           onUnrelate={unrelate}
           onChange={changeEvent}
           onDelete={trashEvent}
-          linking={{ articles, eventLinks, onLink, onUnlink, onCreateArticle, onOpenArticle }}
+          linking={{ articles, eventLinks, onLink, onUnlink, onCreateArticle, onOpenArticle, onLabel: onLabelLink }}
           focus={focus}
           onFocused={onFocused}
         />

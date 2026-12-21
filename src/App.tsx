@@ -90,6 +90,7 @@ import Settings, {
   KEEP_DEFAULT,
 } from "./Settings";
 import SummaryPreview from "./SummaryPreview";
+import { LinkTextBox, RelabelButton } from "./LinkText";
 import ProjectSearch, {
   type SearchItem,
   type SearchState,
@@ -167,6 +168,12 @@ type Field = {
   row?: number; // shared by the section's columns; none means the bottom
   // A field you made: the article it links to (value keeps the name it had).
   link?: string;
+  // The text the linked article's page shows for this article, in its list of
+  // fields that link to it, instead of this article's title.
+  backShown?: string;
+  // The text such a link shows instead of the article's title, like
+  // "Avalonian" for Avalon. None means the title, which follows renames.
+  shown?: string;
 };
 
 type Section = {
@@ -636,7 +643,31 @@ const missingDefaults = (fields: Field[], type: string | null) =>
     );
 
 // A link joins two articles. It's stored once, with the lower ID first.
-type Link = { a: string; b: string };
+// Saved fields with each link to an article moved to that article's new ID
+// (restoring a backup gives every article a new one). A link to an article
+// that didn't come along keeps its text and stops being a link.
+function relinkFields(text: string, ids: Map<string, string>): string {
+  try {
+    const fields = JSON.parse(text) as Field[];
+    if (!fields.some((f) => f.link)) return text;
+    return JSON.stringify(
+      fields.map((f) => {
+        if (!f.link) return f;
+        const link = ids.get(f.link);
+        return link ? { ...f, link } : { ...f, link: undefined, shown: undefined, backShown: undefined };
+      })
+    );
+  } catch {
+    return text;
+  }
+}
+
+// a_label and b_label: the text each end shows, seen from the other end's
+// article, instead of its title (21 Dec 2026). Empty means the title.
+type Link = { a: string; b: string; a_label?: string; b_label?: string };
+
+// The text a link shows for the other end, seen from an article.
+const linkLabel = (l: Link, from: string) => (l.a === from ? l.b_label : l.a_label) ?? "";
 
 const linkBetween = (x: string, y: string): Link =>
   x < y ? { a: x, b: y } : { a: y, b: x };
@@ -1132,10 +1163,19 @@ type Family = {
   // the child end is to the parent end ("child").
   relationship: string;
   counterpart: string;
+  // The text each end shows, seen from the other end's article, instead of its
+  // title: Arthur's link to Avalon can read "Avalonian". Empty means the title.
+  parent_label: string;
+  child_label: string;
 };
 
 const FAMILY_COLUMNS =
-  "id, parent_id, parent_name, child_id, child_name, relationship, kind, counterpart";
+  "id, parent_id, parent_name, child_id, child_name, relationship, kind, counterpart, parent_label, child_label";
+
+// The text an entry shows for the relative, seen from an article: its own
+// label if it has one, else nothing (meaning the title).
+const labelIn = (r: Family, from: string) =>
+  (r.parent_id === from ? r.child_label : r.parent_label) ?? "";
 
 // Links saved before 10 Dec 2026 lose father, mother and so on, and gain the
 // child's word. A word someone typed was the parent's, so the child is "child".
@@ -1441,6 +1481,7 @@ function Relatives({
   onLink,
   showAsModal,
   onNew,
+  onLabel,
 }: {
   article: Article;
   side: Side;
@@ -1457,8 +1498,11 @@ function Relatives({
   onLink: (entry: Family, id: string) => void;
   showAsModal: (box: HTMLDialogElement | null) => void;
   onNew?: (name: string) => void; // makes an article of that name and links it
+  onLabel?: (entry: Family, text: string) => void; // "" shows the title
 }) {
   const [query, setQuery] = useState("");
+  // The entry whose shown text is being changed.
+  const [relabelling, setRelabelling] = useState<string | null>(null);
   // Which choice Enter would pick.
   const [choice, setChoice] = useState(0);
   const box = useRef<HTMLInputElement>(null);
@@ -1469,11 +1513,15 @@ function Relatives({
   const gone = entriesFor(removed, article.id, side);
   const last = gone[gone.length - 1];
 
-  const titleOf = (r: Family) => {
+  // The article's own title, or the name of a name-only entry.
+  const realTitleOf = (r: Family) => {
     const { id, name } = relativeIn(r, article.id);
     if (!id) return name;
     return articles.find((a) => a.id === id)?.title || "Untitled";
   };
+  // What the entry shows: its own text if it has one.
+  const titleOf = (r: Family) =>
+    (relativeIn(r, article.id).id && labelIn(r, article.id)) || realTitleOf(r);
 
   const typed = query.trim();
   const wanted = typed.toLowerCase();
@@ -1534,9 +1582,19 @@ function Relatives({
             const { id } = relativeIn(r, article.id);
             const other = articles.find((a) => a.id === id);
             const name = titleOf(r);
+            const canRelabel = !readOnly && !!onLabel && !!other && !other.deleted_at;
             return (
               <li key={r.id}>
-                {!readOnly && other && !other.deleted_at ? (
+                {canRelabel && relabelling === r.id ? (
+                  <LinkTextBox
+                    title={realTitleOf(r)}
+                    shown={labelIn(r, article.id)}
+                    onDone={(text) => {
+                      setRelabelling(null);
+                      if (text !== null && text !== labelIn(r, article.id)) onLabel!(r, text);
+                    }}
+                  />
+                ) : !readOnly && other && !other.deleted_at ? (
                   <button
                     className="jump"
                     data-article={other.id}
@@ -1549,6 +1607,9 @@ function Relatives({
                     {name}
                     {other?.deleted_at && " (in Trash)"}
                   </span>
+                )}
+                {canRelabel && relabelling !== r.id && (
+                  <RelabelButton title={realTitleOf(r)} onClick={() => setRelabelling(r.id)} />
                 )}
                 {kind === "family" && <span className="comma">,</span>}
                 {!readOnly && !id && (
@@ -1678,6 +1739,7 @@ function LinkableValue({
   onUnlink,
   onCreate,
   onJump,
+  onShown,
 }: {
   article: Article;
   field: Field;
@@ -1688,24 +1750,40 @@ function LinkableValue({
   onUnlink: () => void;
   onCreate: (title: string) => void;
   onJump: (id: string) => void;
+  onShown: (text: string) => void; // "" shows the title
 }) {
   const [typing, setTyping] = useState(false);
+  const [relabelling, setRelabelling] = useState(false);
   // Which offer Enter would pick; -1 means none (Enter types a new line).
   const [choice, setChoice] = useState(-1);
   const linked = field.link ? articles.find((a) => a.id === field.link) : undefined;
   if (linked) {
     const title = linked.title || "Untitled";
+    const shown = field.shown || title;
+    const canRelabel = !readOnly && !linked.deleted_at;
     return (
       <div className="field-link">
-        {!readOnly && !linked.deleted_at ? (
+        {canRelabel && relabelling ? (
+          <LinkTextBox
+            title={title}
+            shown={field.shown ?? ""}
+            onDone={(text) => {
+              setRelabelling(false);
+              if (text !== null && text !== (field.shown ?? "")) onShown(text);
+            }}
+          />
+        ) : !readOnly && !linked.deleted_at ? (
           <button className="jump" data-article={linked.id} onClick={() => onJump(linked.id)}>
-            {title}
+            {shown}
           </button>
         ) : (
           <span>
-            {title}
+            {shown}
             {linked.deleted_at && " (in Trash)"}
           </span>
+        )}
+        {canRelabel && !relabelling && (
+          <RelabelButton title={title} onClick={() => setRelabelling(true)} />
         )}
         {!readOnly && (
           <button
@@ -2199,6 +2277,7 @@ function Related({
   onRemoveName,
   onRestoreName,
   onJump,
+  onLabel,
 }: {
   article: Article;
   articles: Article[]; // everything in this Project
@@ -2211,8 +2290,19 @@ function Related({
   onRemoveName: (entry: NameLink) => void;
   onRestoreName: (entry: NameLink) => void;
   onJump: (id: string) => void;
+  onLabel: (id: string, text: string) => void; // "" shows the title
 }) {
   const [query, setQuery] = useState("");
+  // The linked article whose shown text is being changed.
+  const [relabelling, setRelabelling] = useState<string | null>(null);
+  // The text each linked article shows here, if not its title.
+  const labels = new Map(
+    links.flatMap((l) =>
+      l.a === article.id || l.b === article.id
+        ? [[l.a === article.id ? l.b : l.a, linkLabel(l, article.id)] as const]
+        : []
+    )
+  );
   // Which choice Enter would pick.
   const [choice, setChoice] = useState(0);
   const box = useRef<HTMLInputElement>(null);
@@ -2309,18 +2399,32 @@ function Related({
             <li key={a.id}>
               {readOnly ? (
                 <span>
-                  {a.title || "Untitled"}
+                  {labels.get(a.id) || a.title || "Untitled"}
                   {a.deleted_at && " (in Trash)"}
                 </span>
               ) : (
                 <>
-                  <button
-                    className="jump"
-                    data-article={a.id}
-                    onClick={() => onJump(a.id)}
-                  >
-                    {a.title || "Untitled"}
-                  </button>
+                  {relabelling === a.id ? (
+                    <LinkTextBox
+                      title={a.title || "Untitled"}
+                      shown={labels.get(a.id) ?? ""}
+                      onDone={(text) => {
+                        setRelabelling(null);
+                        if (text !== null && text !== (labels.get(a.id) ?? "")) onLabel(a.id, text);
+                      }}
+                    />
+                  ) : (
+                    <>
+                      <button
+                        className="jump"
+                        data-article={a.id}
+                        onClick={() => onJump(a.id)}
+                      >
+                        {labels.get(a.id) || a.title || "Untitled"}
+                      </button>
+                      <RelabelButton title={a.title || "Untitled"} onClick={() => setRelabelling(a.id)} />
+                    </>
+                  )}
                   <button
                     className="remove"
                     aria-label={`Remove link to ${a.title || "Untitled"}`}
@@ -3330,6 +3434,14 @@ async function openDatabase(): Promise<Loaded> {
   await db.execute(
     "CREATE TABLE IF NOT EXISTS links (a TEXT NOT NULL, b TEXT NOT NULL, PRIMARY KEY (a, b))"
   );
+  // Since 21 Dec 2026 a link can show its own text, like "Avalonian".
+  const linkColumns = await db.select<{ name: string }[]>(
+    "SELECT name FROM pragma_table_info('links')"
+  );
+  if (!linkColumns.some((c) => c.name === "a_label")) {
+    await db.execute("ALTER TABLE links ADD COLUMN a_label TEXT NOT NULL DEFAULT ''");
+    await db.execute("ALTER TABLE links ADD COLUMN b_label TEXT NOT NULL DEFAULT ''");
+  }
   // An article that's gone for good takes its links with it.
   await db.execute(
     `CREATE TRIGGER IF NOT EXISTS unlink_deleted AFTER DELETE ON articles
@@ -3361,6 +3473,15 @@ async function openDatabase(): Promise<Loaded> {
   if (wordsAdded) {
     await db.execute(
       "ALTER TABLE family ADD COLUMN counterpart TEXT NOT NULL DEFAULT ''"
+    );
+  }
+  // Since 21 Dec 2026 a link can show its own text, like "Avalonian".
+  if (!familyColumns.some((c) => c.name === "parent_label")) {
+    await db.execute(
+      "ALTER TABLE family ADD COLUMN parent_label TEXT NOT NULL DEFAULT ''"
+    );
+    await db.execute(
+      "ALTER TABLE family ADD COLUMN child_label TEXT NOT NULL DEFAULT ''"
     );
   }
   // An article that's gone for good leaves its name behind with its relatives.
@@ -3577,6 +3698,10 @@ async function openDatabase(): Promise<Loaded> {
   if (!pinColumns.some((c) => c.name === "article_id")) {
     await db.execute("ALTER TABLE pins ADD COLUMN article_id TEXT");
     await db.execute("ALTER TABLE pins ADD COLUMN link_map TEXT");
+  }
+  // And before a link could show its own text (21 Dec): the title.
+  if (!pinColumns.some((c) => c.name === "article_label")) {
+    await db.execute("ALTER TABLE pins ADD COLUMN article_label TEXT NOT NULL DEFAULT ''");
   }
   // Pin types: shared by all of a Project's maps.
   await db.execute(
@@ -3828,6 +3953,13 @@ async function openDatabase(): Promise<Loaded> {
        DELETE FROM event_links WHERE article_id = OLD.id;
      END`
   );
+  // Since 21 Dec 2026 an Event's link can show its own text.
+  const eventLinkColumns = await db.select<{ name: string }[]>(
+    "SELECT name FROM pragma_table_info('event_links')"
+  );
+  if (!eventLinkColumns.some((c) => c.name === "label")) {
+    await db.execute("ALTER TABLE event_links ADD COLUMN label TEXT NOT NULL DEFAULT ''");
+  }
   // Links between Events, drawn as labelled arrows from one to the other.
   await db.execute(
     `CREATE TABLE IF NOT EXISTS event_relations (
@@ -3891,7 +4023,7 @@ async function openDatabase(): Promise<Loaded> {
             summary, fields, layout, name_choice, edited_at, category
      FROM articles ORDER BY rowid`
   );
-  const links = await db.select<Link[]>("SELECT a, b FROM links");
+  const links = await db.select<Link[]>("SELECT a, b, a_label, b_label FROM links");
   const family = await db.select<Family[]>(
     `SELECT ${FAMILY_COLUMNS} FROM family ORDER BY rowid`
   );
@@ -3923,7 +4055,7 @@ async function openDatabase(): Promise<Loaded> {
     `SELECT ${EVENT_COLUMNS} FROM events ORDER BY rowid`
   );
   const eventLinks = await db.select<EventLink[]>(
-    "SELECT event_id, article_id FROM event_links ORDER BY rowid"
+    "SELECT event_id, article_id, label FROM event_links ORDER BY rowid"
   );
   const eventRelations = await db.select<EventRelation[]>(
     "SELECT id, from_id, to_id, label, always_show FROM event_relations ORDER BY rowid"
@@ -4073,7 +4205,8 @@ async function readBackup(file: string, existing: Project[]) {
       "SELECT name FROM sqlite_master WHERE type = 'table'"
     );
     if (tables.some((t) => t.name === "links")) {
-      oldLinks = await backup.select<Link[]>("SELECT a, b FROM links");
+      // Every column, because older backups have no labels.
+      oldLinks = await backup.select<Link[]>("SELECT * FROM links");
     }
     if (tables.some((t) => t.name === "family")) {
       oldFamily = await backup.select<Family[]>(
@@ -4142,8 +4275,9 @@ async function readBackup(file: string, existing: Project[]) {
       }));
     }
     if (tables.some((t) => t.name === "event_links")) {
+      // Every column, because older backups have no labels.
       oldEventLinks = await backup.select<EventLink[]>(
-        "SELECT event_id, article_id FROM event_links ORDER BY rowid"
+        "SELECT * FROM event_links ORDER BY rowid"
       );
     }
     if (tables.some((t) => t.name === "event_relations")) {
@@ -4205,6 +4339,7 @@ async function readBackup(file: string, existing: Project[]) {
         type_id: p.type_id ?? null,
         article_id: p.article_id ?? null,
         link_map: p.link_map ?? null,
+        article_label: p.article_label ?? "",
       }));
     }
     // Backups from before 16 Dec have no labels.
@@ -4248,7 +4383,11 @@ async function readBackup(file: string, existing: Project[]) {
   const links = oldLinks.flatMap((l) => {
     const a = articleIds.get(l.a);
     const b = articleIds.get(l.b);
-    return a && b ? [linkBetween(a, b)] : [];
+    if (!a || !b) return [];
+    // The ends may swap places with the new IDs: each label stays with its end.
+    const link = linkBetween(a, b);
+    const labelOf = (id: string) => (id === a ? l.a_label : l.b_label) ?? "";
+    return [{ ...link, a_label: labelOf(link.a), b_label: labelOf(link.b) }];
   });
   const family = oldFamily.flatMap((r) => {
     const parent_id = articleIds.get(r.parent_id ?? "") ?? null;
@@ -4262,6 +4401,8 @@ async function readBackup(file: string, existing: Project[]) {
             ...(r.kind === "nationality"
               ? { kind: "family" as const, relationship: "homeland", counterpart: "national" }
               : { kind: r.kind ?? "family", counterpart: r.counterpart ?? "" }),
+            parent_label: r.parent_label ?? "",
+            child_label: r.child_label ?? "",
             parent_id,
             child_id,
           }),
@@ -4452,7 +4593,7 @@ async function readBackup(file: string, existing: Project[]) {
   const eventLinks = oldEventLinks.flatMap((l) => {
     const event_id = eventIds.get(l.event_id);
     const article_id = articleIds.get(l.article_id);
-    return event_id && article_id ? [{ event_id, article_id }] : [];
+    return event_id && article_id ? [{ event_id, article_id, label: l.label ?? "" }] : [];
   });
   // Links between Events follow both Events to their new IDs.
   const eventRelations = oldRelations.flatMap((r) => {
@@ -4479,7 +4620,8 @@ async function readBackup(file: string, existing: Project[]) {
     other_names: a.other_names ?? "",
     tags: a.tags ?? "",
     summary: a.summary ?? "",
-    fields: a.fields ?? null,
+    // A field you made that links to an article follows it to its new ID.
+    fields: a.fields ? relinkFields(a.fields, articleIds) : null,
     layout: a.layout ?? null,
     // Older backups have no answers stored.
     name_choice: a.name_choice ?? null,
@@ -4513,8 +4655,10 @@ async function readBackup(file: string, existing: Project[]) {
       [JSON.stringify(articles)]
     );
     await db.execute(
-      `INSERT INTO links (a, b)
-       SELECT json_extract(value, '$.a'), json_extract(value, '$.b')
+      `INSERT INTO links (a, b, a_label, b_label)
+       SELECT json_extract(value, '$.a'), json_extract(value, '$.b'),
+              ifnull(json_extract(value, '$.a_label'), ''),
+              ifnull(json_extract(value, '$.b_label'), '')
        FROM json_each($1)`,
       [JSON.stringify(links)]
     );
@@ -4526,7 +4670,9 @@ async function readBackup(file: string, existing: Project[]) {
               json_extract(value, '$.child_name'),
               json_extract(value, '$.relationship'),
               json_extract(value, '$.kind'),
-              json_extract(value, '$.counterpart')
+              json_extract(value, '$.counterpart'),
+              ifnull(json_extract(value, '$.parent_label'), ''),
+              ifnull(json_extract(value, '$.child_label'), '')
        FROM json_each($1) ORDER BY key`,
       [JSON.stringify(family)]
     );
@@ -4606,8 +4752,9 @@ async function readBackup(file: string, existing: Project[]) {
       [JSON.stringify(timelineEvents)]
     );
     await db.execute(
-      `INSERT INTO event_links (event_id, article_id)
-       SELECT json_extract(value, '$.event_id'), json_extract(value, '$.article_id')
+      `INSERT INTO event_links (event_id, article_id, label)
+       SELECT json_extract(value, '$.event_id'), json_extract(value, '$.article_id'),
+              ifnull(json_extract(value, '$.label'), '')
        FROM json_each($1) ORDER BY key`,
       [JSON.stringify(eventLinks)]
     );
@@ -4683,7 +4830,8 @@ async function readBackup(file: string, existing: Project[]) {
               json_extract(value, '$.map_id'), json_extract(value, '$.name'),
               json_extract(value, '$.x'), json_extract(value, '$.y'),
               json_extract(value, '$.type_id'), json_extract(value, '$.article_id'),
-              json_extract(value, '$.link_map')
+              json_extract(value, '$.link_map'),
+              ifnull(json_extract(value, '$.article_label'), '')
        FROM json_each($1) ORDER BY key`,
       [JSON.stringify(pins)]
     );
@@ -5227,6 +5375,9 @@ export default function App() {
   const [timelines, setTimelines] = useState<TimelineRow[]>([]);
   const [timelineEvents, setTimelineEvents] = useState<EventRow[]>([]);
   const [eventLinks, setEventLinks] = useState<EventLink[]>([]);
+  // The field link (article ID + field key) whose text on the linked article's
+  // page is being changed.
+  const [relabellingBack, setRelabellingBack] = useState<string | null>(null);
   const [eventRelations, setEventRelations] = useState<EventRelation[]>([]);
   // An Event to open on the Timelines page, chosen from an article.
   const [focusEvent, setFocusEvent] = useState<string | null>(null);
@@ -7845,21 +7996,43 @@ export default function App() {
     );
   }
 
+  // Sets the text a Related link shows for "to", seen from "from".
+  function labelLink(from: string, to: string, text: string) {
+    const link = linkBetween(from, to);
+    const column = link.a === to ? "a_label" : "b_label";
+    save(`UPDATE links SET ${column} = $1 WHERE a = $2 AND b = $3`, [text, link.a, link.b]);
+    setLinks((list) =>
+      list.map((l) => (l.a === link.a && l.b === link.b ? { ...l, [column]: text } : l))
+    );
+  }
+
   function removeLink(from: string, to: string) {
     const link = linkBetween(from, to);
     save("DELETE FROM links WHERE a = $1 AND b = $2", [link.a, link.b]);
     setLinks((list) => list.filter((l) => l.a !== link.a || l.b !== link.b));
   }
 
-  function linkEvent(event_id: string, article_id: string) {
+  function linkEvent(event_id: string, article_id: string, label = "") {
     save(
-      "INSERT OR IGNORE INTO event_links (event_id, article_id) VALUES ($1, $2)",
-      [event_id, article_id]
+      "INSERT OR IGNORE INTO event_links (event_id, article_id, label) VALUES ($1, $2, $3)",
+      [event_id, article_id, label]
     );
     setEventLinks((list) =>
       list.some((l) => l.event_id === event_id && l.article_id === article_id)
         ? list
-        : [...list, { event_id, article_id }]
+        : [...list, { event_id, article_id, label }]
+    );
+  }
+
+  // Sets the text an Event's link to an article shows.
+  function labelEventLink(event_id: string, article_id: string, label: string) {
+    save("UPDATE event_links SET label = $1 WHERE event_id = $2 AND article_id = $3", [
+      label,
+      event_id,
+      article_id,
+    ]);
+    setEventLinks((list) =>
+      list.map((l) => (l.event_id === event_id && l.article_id === article_id ? { ...l, label } : l))
     );
   }
 
@@ -8057,6 +8230,8 @@ export default function App() {
       child_name: "",
       relationship,
       counterpart: back,
+      parent_label: "",
+      child_label: "",
     });
   }
 
@@ -8374,7 +8549,7 @@ export default function App() {
   function insertFamily(entry: Family) {
     save(
       `INSERT INTO family (${FAMILY_COLUMNS})
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
       [
         entry.id,
         entry.parent_id,
@@ -8384,6 +8559,8 @@ export default function App() {
         entry.relationship,
         entry.kind,
         entry.counterpart,
+        entry.parent_label ?? "",
+        entry.child_label ?? "",
       ]
     );
     setFamily((list) => [...list, entry]);
@@ -8414,6 +8591,8 @@ export default function App() {
       // A Connection starts with no words: you type both.
       relationship: kind === "family" && side !== "Connections" ? "parent" : "",
       counterpart: kind === "family" && side !== "Connections" ? "child" : "",
+      parent_label: "",
+      child_label: "",
     });
     // Linking someone again does away with the offer to undo their removal.
     if (id) {
@@ -8469,6 +8648,8 @@ export default function App() {
           parent_name: ends.child_name,
           child_id: ends.parent_id,
           child_name: ends.parent_name,
+          parent_label: entry.child_label,
+          child_label: entry.parent_label,
         }
       : { ...entry };
     const relAtParent = relativeEnd(next, from) === "parent";
@@ -8477,10 +8658,17 @@ export default function App() {
     replaceFamily(next);
   }
 
+  // Sets the text an entry shows for the relative, seen from an article.
+  function labelRelative(entry: Family, from: string, text: string) {
+    const end = relativeEnd(entry, from);
+    replaceFamily({ ...entry, [`${end}_label`]: text });
+  }
+
   function replaceFamily(next: Family) {
     save(
       `UPDATE family SET parent_id = $1, parent_name = $2, child_id = $3,
-         child_name = $4, relationship = $5, counterpart = $6 WHERE id = $7`,
+         child_name = $4, relationship = $5, counterpart = $6,
+         parent_label = $8, child_label = $9 WHERE id = $7`,
       [
         next.parent_id,
         next.parent_name,
@@ -8489,6 +8677,8 @@ export default function App() {
         next.relationship,
         next.counterpart,
         next.id,
+        next.parent_label ?? "",
+        next.child_label ?? "",
       ]
     );
     setFamily((list) => list.map((r) => (r.id === next.id ? next : r)));
@@ -10380,8 +10570,18 @@ export default function App() {
           a.summary,
           ...fieldsOf(a)
             .filter((f) => !f.removed)
-            // A linked field is found by the linked article's name now.
-            .map((f) => (f.link && mine.find((x) => x.id === f.link)?.title) || f.value),
+            // A linked field is found by the linked article's name now, and
+            // by the text it shows.
+            .map((f) =>
+              [(f.link && mine.find((x) => x.id === f.link)?.title) || f.value, f.link ? f.shown : ""]
+                .filter(Boolean)
+                .join("\n")
+            ),
+          // The text Connections and Related links show, like "Avalonian".
+          ...family
+            .filter((r) => (r.parent_id === a.id || r.child_id === a.id) && labelIn(r, a.id))
+            .map((r) => labelIn(r, a.id)),
+          ...links.filter((l) => l.a === a.id || l.b === a.id).map((l) => linkLabel(l, a.id)),
           a.other_names,
           a.tags,
           a.body,
@@ -10457,6 +10657,8 @@ export default function App() {
     bloodlineCards,
     pads,
     placed,
+    family,
+    links,
   ]);
 
   // Opens a result of the Project search where it is, and picks it out.
@@ -12427,6 +12629,7 @@ export default function App() {
             setRelations={setEventRelations}
             onLink={linkEvent}
             onUnlink={unlinkEvent}
+            onLabelLink={labelEventLink}
             onDates={followEvent}
             onCreateArticle={(title) => makeArticle(title).id}
             onOpenArticle={(id) => {
@@ -12895,6 +13098,7 @@ export default function App() {
                               onLink={(entry, id) =>
                                 linkRelative(entry, sideOf(f)!, id)
                               }
+                              onLabel={(entry, text) => labelRelative(entry, open.id, text)}
                               onNew={
                                 sideOf(f) === "Connections"
                                   ? (name) =>
@@ -12918,11 +13122,27 @@ export default function App() {
                                     <li key={a.id + g.key}>
                                       <small>{(g.name.trim() || "Linked") + " of"}</small>{" "}
                                       {inTrash ? (
-                                        <span>{a.title || "Untitled"}</span>
+                                        <span>{g.backShown || a.title || "Untitled"}</span>
+                                      ) : relabellingBack === a.id + g.key ? (
+                                        <LinkTextBox
+                                          title={a.title || "Untitled"}
+                                          shown={g.backShown ?? ""}
+                                          onDone={(text) => {
+                                            setRelabellingBack(null);
+                                            if (text !== null && text !== (g.backShown ?? ""))
+                                              changeField(a, g.key, { backShown: text || undefined });
+                                          }}
+                                        />
                                       ) : (
-                                        <button className="jump" data-article={a.id} onClick={() => jump(a.id)}>
-                                          {a.title || "Untitled"}
-                                        </button>
+                                        <>
+                                          <button className="jump" data-article={a.id} onClick={() => jump(a.id)}>
+                                            {g.backShown || a.title || "Untitled"}
+                                          </button>
+                                          <RelabelButton
+                                            title={a.title || "Untitled"}
+                                            onClick={() => setRelabellingBack(a.id + g.key)}
+                                          />
+                                        </>
                                       )}
                                     </li>
                                   ))}
@@ -13071,13 +13291,17 @@ export default function App() {
                             readOnly={inTrash}
                             onText={(value) => changeField(open, f.key, { value })}
                             onLink={(target) =>
-                              changeField(open, f.key, { value: target.title, link: target.id })
+                              changeField(open, f.key, { value: target.title, link: target.id, shown: undefined, backShown: undefined })
                             }
-                            onUnlink={() => changeField(open, f.key, { link: undefined })}
+                            onUnlink={() =>
+                              // The box keeps the text the link showed.
+                              changeField(open, f.key, { link: undefined, shown: undefined, backShown: undefined, ...(f.shown ? { value: f.shown } : {}) })
+                            }
                             onCreate={(title) =>
-                              changeField(open, f.key, { value: title, link: makeArticle(title).id })
+                              changeField(open, f.key, { value: title, link: makeArticle(title).id, shown: undefined, backShown: undefined })
                             }
                             onJump={jump}
+                            onShown={(text) => changeField(open, f.key, { shown: text || undefined })}
                           />
                         ) : (
                           valueBox(open, f)
@@ -13251,6 +13475,7 @@ export default function App() {
               onLink={(id) => addLink(open.id, id)}
               onCreate={(title) => addLink(open.id, makeArticle(title).id)}
               onUnlink={(id) => removeLink(open.id, id)}
+              onLabel={(id, text) => labelLink(open.id, id, text)}
               onRemoveName={removeName}
               onRestoreName={insertName}
               onJump={jump}

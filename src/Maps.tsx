@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ACCENTS } from "./theme";
+import { LinkTextBox, RelabelButton } from "./LinkText";
 import { folded, spans, Marked } from "./searchText";
 import { save as saveDialog } from "@tauri-apps/plugin-dialog";
 import { invoke } from "@tauri-apps/api/core";
@@ -131,10 +132,12 @@ export type PinRow = {
   // The article it's linked to, and the map it opens, if any.
   article_id: string | null;
   link_map: string | null;
+  // The text the article link shows instead of its title (21 Dec 2026).
+  article_label: string;
 };
-export type PinChange = Partial<Pick<PinRow, "name" | "x" | "y" | "type_id" | "article_id" | "link_map">>;
-export const PIN_COLUMNS = "id, project_id, map_id, name, x, y, type_id, article_id, link_map";
-const PIN_VALUES = "$1, $2, $3, $4, $5, $6, $7, $8, $9";
+export type PinChange = Partial<Pick<PinRow, "name" | "x" | "y" | "type_id" | "article_id" | "link_map" | "article_label">>;
+export const PIN_COLUMNS = "id, project_id, map_id, name, x, y, type_id, article_id, link_map, article_label";
+const PIN_VALUES = "$1, $2, $3, $4, $5, $6, $7, $8, $9, $10";
 
 // A text label on a map: x and y are its middle, in the map's own pixels.
 // Size is one of LABEL_SIZES; angle in degrees, clockwise. Labels are white
@@ -372,6 +375,8 @@ function Canvas({
   }, []);
 
   const [view, setView] = useState<View | null>(() => readView(saved));
+  // Whether the open pin's article link is having its shown text changed.
+  const [relabelling, setRelabelling] = useState(false);
   // The first time a map opens: all of it, in the middle of the screen.
   useLayoutEffect(() => {
     if (view || !size.wide || !map.wide) return;
@@ -878,12 +883,25 @@ function Canvas({
                     <>
                       {linked.title || "Untitled"} <small>(in Trash)</small>
                     </>
+                  ) : relabelling ? (
+                    <LinkTextBox
+                      title={linked.title || "Untitled"}
+                      shown={openPin.article_label ?? ""}
+                      onDone={(text) => {
+                        setRelabelling(false);
+                        if (text !== null && text !== (openPin.article_label ?? ""))
+                          onChange(openPin.id, { article_label: text });
+                      }}
+                    />
                   ) : (
-                    <button className="jump" data-article={linked.id} title="Open the article" onClick={() => onOpenArticle(linked.id)}>
-                      {linked.title || "Untitled"}
-                    </button>
+                    <>
+                      <button className="jump" data-article={linked.id} title="Open the article" onClick={() => onOpenArticle(linked.id)}>
+                        {openPin.article_label || linked.title || "Untitled"}
+                      </button>
+                      <RelabelButton title={linked.title || "Untitled"} onClick={() => setRelabelling(true)} />
+                    </>
                   )}{" "}
-                  <button title="Stop linking this pin to the article" onClick={() => onChange(openPin.id, { article_id: null })}>Unlink</button>
+                  <button title="Stop linking this pin to the article" onClick={() => onChange(openPin.id, { article_id: null, article_label: "" })}>Unlink</button>
                 </p>
               ) : (
                 <ArticlePicker articles={articles} onPick={(pick) => link(openPin, pick)} />
@@ -1660,6 +1678,7 @@ export default function Maps({
       type_id: type,
       article_id: null,
       link_map: null,
+      article_label: "",
     };
     insertPin(made);
     setPins((list) => [...list, made]);
@@ -1677,6 +1696,7 @@ export default function Maps({
       p.type_id,
       p.article_id,
       p.link_map,
+      p.article_label ?? "",
     ]);
   }
 
